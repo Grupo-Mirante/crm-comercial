@@ -62,12 +62,40 @@ final class PiFluxoTest extends TestCase
     public function testRn51ComPendenciaSaiComoRascunho(): void
     {
         $this->como('teste.exec');
-        $S = $this->piFm(['ac_nome' => '']);
+        $S = $this->piFm(['cli_contato' => '']);
         $g = PiService::gerar($S)['pis'][0];
         self::assertSame('Rascunho', $g['situacao']);
         self::assertSame(1, $g['pendencias']);
         $pend = json_decode((string) $this->pi($g['id'])['pendencias'], true);
-        self::assertSame('D10', $pend[0]['code']);
+        self::assertSame('D01', $pend[0]['code']);
+    }
+
+    public function testBriefingEAceitePodemSerCompletadosDepoisMasSaoExigidosAntesDaVeiculacao(): void
+    {
+        $this->como('teste.exec');
+        $g = PiService::gerar($this->piFm(['ac_nome' => '', 'ac_data' => '']))['pis'][0];
+        self::assertSame('Enviada', $g['situacao'], 'aceite em branco não segura a PI como Rascunho');
+        self::assertSame(0, $g['pendencias']);
+        $id = $g['id'];
+        self::assertSame(['D10'], array_column(PiWorkflow::pendenciasPosteriores($this->pi($id)), 'code'));
+
+        $this->como('teste.conf');
+        $manuais = array_map(fn ($i) => (int) $i['id'], array_filter(PiWorkflow::checklist(), fn ($i) => $i['modo'] === 'manual'));
+        PiWorkflow::aprovar($id, $manuais);
+        self::assertSame('Aprovada', $this->pi($id)['situacao'], 'aprova só com os itens manuais marcados');
+
+        PiWorkflow::programar($id);
+        try {
+            PiWorkflow::iniciarVeiculacao($id);
+            self::fail('sem aceite não inicia a veiculação');
+        } catch (BusinessException $e) {
+            self::assertStringContainsString('D10', $e->getMessage());
+        }
+        Database::insert('anexos', ['entidade' => 'pi', 'entidade_id' => $id, 'tipo' => 'aceite', 'nome_original' => 'aceite.pdf', 'caminho' => 'teste/aceite.pdf',
+            'mime' => 'application/pdf', 'tamanho' => 1, 'sha256' => str_repeat('0', 64), 'enviado_por' => (int) self::$u['teste.conf']]);
+        self::assertSame([], PiWorkflow::pendenciasPosteriores($this->pi($id)));
+        PiWorkflow::iniciarVeiculacao($id);
+        self::assertSame('Em veiculação', $this->pi($id)['situacao']);
     }
 
     public function testRn76DadosDoExecutivoNaoPodemSerTrocados(): void
@@ -259,7 +287,7 @@ final class PiFluxoTest extends TestCase
         } catch (HttpException $e) {
             self::assertSame(403, $e->status);
         }
-        $r = PiService::gerar($this->piFm(['ac_nome' => '']))['pis'][0];
+        $r = PiService::gerar($this->piFm(['cli_contato' => '']))['pis'][0];
         PiWorkflow::cancelar($r['id'], 'Rascunho descartado');
         self::assertSame('Cancelada', $this->pi($r['id'])['situacao']);
     }

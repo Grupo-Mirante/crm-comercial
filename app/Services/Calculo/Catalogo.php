@@ -237,4 +237,21 @@ class Catalogo
         }
         return $s;
     }
+
+    /**
+     * Peças exigidas pelos formatos digitais (migration 004), para o gerador mostrar o que pedir ao cliente.
+     * @param list<int> $formatoIds
+     * @return list<array<string,mixed>>
+     */
+    public function pecas(array $formatoIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $formatoIds))));
+        if (!$ids) {
+            return [];
+        }
+        return Database::all(
+            'SELECT fp.*, f.sigla, f.nome AS formato FROM formato_pecas fp JOIN formatos_midia f ON f.id = fp.formato_id
+              WHERE fp.formato_id IN (' . implode(',', $ids) . ') ORDER BY f.sigla, fp.ordem'
+        );
+    }
 }

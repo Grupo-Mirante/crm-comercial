@@ -305,11 +305,21 @@
         $('#rTot').innerHTML = linhas.map(([a, b, c]) => `<dt>${esc(a)}</dt><dd class="${c || ''}">${esc(b)}</dd>`).join('');
         $('#totais').innerHTML = [['Valor de tabela', T.tab], ['Desconto nominal', T.desc], ['Bonificado', T.bonif], ['Negociado', T.neg], ['Comissão agência', T.com], ['Líquido a faturar', T.liq]]
             .map(([a, b]) => `<div><span>${a}</span><b>R$ ${brl(b)}</b></div>`).join('');
-        const pend = R.C.filter(c => c.st !== 'OK');
-        $('#rPend').innerHTML = pend.length
+        // Peças digitais a pedir ao cliente nos tamanhos exatos da tabela (enviadas depois, na ficha da PI)
+        const pc = R.pecas || [];
+        $('#pecasPedir').innerHTML = pc.length
+            ? `<div class="alert alert-info small mb-0"><div><b><i class="bi bi-image"></i> Peças a pedir ao cliente</b> (tamanhos exatos da tabela; podem ser enviadas depois da aprovação, na ficha da PI, onde o CRM confere o tamanho):
+                <ul class="mb-0 mt-1">${pc.map(p => `<li><b>${esc(p.sigla)}</b> · ${esc(p.nome)}${p.qtd > 1 ? ` (${p.qtd} peças)` : ''}: ${esc(p.esp)}${p.obs ? ` <span class="small-muted">· ${esc(p.obs)}</span>` : ''}</li>`).join('')}</ul></div></div>`
+            : '';
+        // Pendências "posteriores" (briefing, aceite) não seguram a PI como Rascunho: aparecem à parte, como lembrete.
+        const pend = R.C.filter(c => c.st !== 'OK' && !c.posterior);
+        const depois = R.C.filter(c => c.st !== 'OK' && c.posterior);
+        const itemPend = c => `<div class="item ${c.st === 'ERRO' ? 'erro' : 'falta'}" data-go="${goOf(c)}" role="button" tabindex="0"><i class="bi bi-${c.st === 'ERRO' ? 'x-circle-fill' : 'circle'}"></i><span class="cod">${esc(c.code)}</span><span>${esc(c.txt)}<small>${esc(c.fix)}</small></span></div>`;
+        $('#rPend').innerHTML = (pend.length
             ? `<div class="small fw-semibold mb-1 ${R.projBlock ? 'text-red' : ''}">${R.projBlock ? '<i class="bi bi-slash-circle"></i> Venda bloqueada (projeto especial)' : `<i class="bi bi-exclamation-triangle"></i> ${pend.length} pendência(s): a PI sai como Rascunho`}</div>`
-              + pend.map(c => `<div class="item ${c.st === 'ERRO' ? 'erro' : 'falta'}" data-go="${goOf(c)}" role="button" tabindex="0"><i class="bi bi-${c.st === 'ERRO' ? 'x-circle-fill' : 'circle'}"></i><span class="cod">${esc(c.code)}</span><span>${esc(c.txt)}<small>${esc(c.fix)}</small></span></div>`).join('')
-            : '<div class="ok-all"><i class="bi bi-check-circle-fill"></i> Conferida automaticamente: sem pendências. Ao gerar, vai para a Conferência.</div>';
+              + pend.map(itemPend).join('')
+            : '<div class="ok-all"><i class="bi bi-check-circle-fill"></i> Conferida automaticamente: sem pendências. Ao gerar, vai para a Conferência.</div>')
+            + (depois.length ? `<div class="small fw-semibold mt-2 mb-1"><i class="bi bi-hourglass-split"></i> Pode completar depois (não impede o envio)</div>` + depois.map(itemPend).join('') : '');
         $('#bGerar').disabled = R.projBlock || gerada;
         const porPasso = {};
         pend.forEach(c => { const g = goOf(c); porPasso[g] = (porPasso[g] || 0) + 1; });
@@ -484,7 +494,7 @@
         clearTimeout(tCalc); await calcular();
         if (!R) return;
         if (R.projBlock) { toast('Venda bloqueada pelo projeto especial: corrija as pendências P02/P03/P04.', 'error'); return; }
-        const pend = R.C.filter(c => c.st !== 'OK').length;
+        const pend = R.C.filter(c => c.st !== 'OK' && !c.posterior).length;
         const msg = pend
             ? `Há ${pend} pendência(s). A PI será gerada com número, mas sai como RASCUNHO (não vai para a Conferência). Gerar mesmo assim?`
             : (R.splitTV ? `Serão geradas ${R.months.length} PIs (uma por mês), cada uma com seu número. Confirmar?` : 'Gerar a PI agora? Ela recebe o número e vai para a Conferência.');

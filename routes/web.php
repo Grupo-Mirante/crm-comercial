@@ -70,6 +70,7 @@ return function (Router $r): void {
 
         // ------------------------------------------------------------ anexos da PI
         $r->post('/pis/{id}/anexos', [OperacaoController::class, 'enviarAnexo']);
+        $r->post('/pis/{id}/pecas', [OperacaoController::class, 'enviarPeca']);
         $r->get('/anexos/{id}', [OperacaoController::class, 'baixarAnexo']);
         $r->post('/anexos/{id}/excluir', [OperacaoController::class, 'excluirAnexo']);
 

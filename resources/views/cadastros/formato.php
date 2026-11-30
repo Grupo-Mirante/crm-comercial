@@ -22,5 +22,10 @@ $novo = empty($f['id']);
         <?= Form::input('entrega_estimada', 'Entrega estimada', $f['entrega_estimada'] ?? '', ['col' => 'col-md-2', 'mask' => 'inteiro', 'help' => 'impressões']) ?>
         <?= Form::input('observacao', 'Observação', $f['observacao'] ?? '', ['col' => 'col-12', 'maxlength' => 255]) ?>
     </div></div></section>
+    <section class="form-section"><div class="form-section-head"><span class="step">3</span><h2>Peças exigidas</h2><p>O que o cliente precisa mandar; o CRM confere o tamanho no envio</p></div><div class="form-section-body"><div class="row g-3">
+        <div class="col-12"><label class="form-label" for="pecas">Uma peça por linha: <b>nome | tamanhos | peso máx. (KB) | arquivos | quantidade | observação</b></label>
+            <textarea class="form-control font-monospace small<?= tem_erro('pecas') ?>" id="pecas" name="pecas" rows="5" placeholder="Billboard desktop | 970x250 | 200 | imagem,html5 | 1&#10;Retângulo mobile | 300x250 | 150 | imagem,html5 | 1"><?= e($pecas ?? '') ?></textarea><?= erro('pecas') ?>
+            <div class="form-text">Tamanhos em pixels separados por vírgula quando o espaço aceita mais de um (970x250,970x150); <code>350x*</code> = largura fixa e altura livre; vazio = sem medição (vídeo, conteúdo). Arquivos: <code>imagem</code> (JPG, PNG, GIF), <code>html5</code> (ZIP), <code>video</code> (MP4, MOV, AVI), <code>tag</code> (XLS, XLSX, HTML, TXT). Deixe em branco se o formato não pede peça (matéria, publieditorial, transmissão).</div></div>
+    </div></div></section>
     <div class="form-actions"><a class="btn btn-light" href="<?= e(url('/cadastros/formatos')) ?>">Cancelar</a><button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> Salvar formato</button></div>
 </form>

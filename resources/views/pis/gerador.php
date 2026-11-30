@@ -114,7 +114,7 @@ $modoTxt = ['nova' => '', 'edicao' => 'Alterando a PI ' . ($b['piNumero'] ?? '')
                 </div><div id="perNote" class="mt-3"></div></div></section>
 
             <section class="form-section" id="s5"><div class="form-section-head"><span class="step">5</span><h2>Mídia</h2><p>Digite a sigla ou o nome; preço e dias vêm da tabela</p></div>
-                <div class="form-section-body"><div id="espWarn"></div><div id="midia"><div class="empty-state">Escolha o veículo na etapa 1 para ver os campos de mídia.</div></div></div></section>
+                <div class="form-section-body"><div id="espWarn"></div><div id="midia"><div class="empty-state">Escolha o veículo na etapa 1 para ver os campos de mídia.</div></div><div id="pecasPedir" class="mt-3"></div></div></section>
 
             <section class="form-section" id="s6"><div class="form-section-head"><span class="step">6</span><h2>Entregas especiais</h2><p>Post, app, promoção, evento: briefing ao Marketing obrigatório</p></div>
                 <div class="form-section-body"><div id="entregas"></div><button class="btn btn-light btn-sm" type="button" data-add="ent"><i class="bi bi-plus"></i> Entrega especial</button></div></section>

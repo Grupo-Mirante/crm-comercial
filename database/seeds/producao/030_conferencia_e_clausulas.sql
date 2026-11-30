@@ -21,17 +21,19 @@ INSERT INTO motivos_devolucao (codigo, descricao, exemplo, ordem) VALUES
  ('D14', 'PI fora do modelo padrão ou sem número do registro', 'Código 14625 repetido', 14),
  ('D15', 'Vendedor não identificado', 'Dois contatos, nenhum vendedor', 15);
 
-INSERT INTO checklist_conferencia (ordem, descricao, codigos) VALUES
- (1,  'Modelo padrão e número do registro', 'D14'),
- (2,  'Vendedor e gestor identificados', 'D15'),
- (3,  'Dados do cliente completos e iguais ao cadastro', 'D01'),
- (4,  'Datas válidas e dentro do prazo de envio', 'D02'),
- (5,  'Uma linha por programa e formato, com grade diária preenchida', 'D03,D11,D12'),
- (6,  'Soma das linhas igual ao total de inserções e ao valor bruto', 'D04,D05'),
- (7,  'Descontos e bonificações com aprovação registrada', 'D06'),
- (8,  'Pagamento, parcelas e vencimentos definidos; agência e comissão informadas', 'D07,D08'),
- (9,  'Entregas especiais com briefing e, se houver sorteio, aval do jurídico', 'D09,D13'),
- (10, 'Assinatura ou aceite do cliente anexado', 'D10');
+-- modo (migration 003): automatico = garantido ao gerar a PI (só leitura); manual = o conferente marca;
+-- posterior = pode ser completado depois da aprovação.
+INSERT INTO checklist_conferencia (ordem, descricao, codigos, modo) VALUES
+ (1,  'Modelo padrão e número do registro', 'D14', 'automatico'),
+ (2,  'Vendedor e gestor identificados', 'D15', 'automatico'),
+ (3,  'Dados do cliente iguais ao cadastro (razão social, CNPJ, endereço, e-mail de faturamento)', 'D01', 'manual'),
+ (4,  'Datas válidas e dentro do prazo de envio', 'D02', 'automatico'),
+ (5,  'Uma linha por programa e formato, com grade diária preenchida', 'D03,D11,D12', 'automatico'),
+ (6,  'Soma das linhas igual ao total de inserções e ao valor bruto', 'D04,D05', 'automatico'),
+ (7,  'Descontos e bonificações com aprovação registrada', 'D06', 'automatico'),
+ (8,  'Pagamento, parcelas e vencimentos definidos; agência e comissão informadas', 'D07,D08', 'automatico'),
+ (9,  'Entregas especiais com briefing (o aval do jurídico em sorteio já é obrigatório ao gerar)', 'D09,D13', 'posterior'),
+ (10, 'Aceite do cliente informado ou anexado', 'D10', 'posterior');
 
 -- RN-47: cláusulas fixas que saem em toda PI. {MULTA_RESCISAO} é substituído pela configuração
 -- "multa_rescisao_texto" (enquanto o jurídico não definir, sai "[texto a definir pelo jurídico]").

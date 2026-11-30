@@ -70,6 +70,7 @@ final class ConferenciaController extends Controller
             'cliente' => $pi['cliente_id'] ? Database::first('SELECT * FROM clientes WHERE id = ?', [(int) $pi['cliente_id']]) : null,
             'agencia' => $pi['agencia_id'] ? Database::first('SELECT * FROM agencias WHERE id = ?', [(int) $pi['agencia_id']]) : null,
             'anexos' => $anexos,
+            'posteriores' => PiWorkflow::pendenciasPosteriores($pi), 'pecas' => \App\Services\PecaService::daPi($id), 'exigirEm' => PiWorkflow::exigirPosterioresEm(),
             'podeConferir' => Auth::can('conferencia.conferir') && in_array($pi['situacao'], ['Enviada', 'Corrigida'], true),
             'js' => ['js/conferencia.js'],
         ]);

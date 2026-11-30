@@ -146,7 +146,7 @@ final class GeradorExcelTest extends TestCase
     {
         $this->entrar('teste.exec');
         $S = $this->estado('FM');
-        $S['f']['ac_nome'] = '';
+        $S['f']['cli_contato'] = '';
         $g = PiService::gerar($S)['pis'][0];
         [$arq, $nome] = ExcelPiService::gerarArquivo($g['id']);
         unlink($arq);
