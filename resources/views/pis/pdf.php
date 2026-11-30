@@ -20,7 +20,7 @@ $ACC = '#2E6DB4';
 <style>
 @page { size: A4 landscape; margin: <?= $s(16) ?> <?= $s(18) ?>; }
 * { box-sizing: border-box; }
-body { font-family: Helvetica, Arial, sans-serif; font-size: <?= $s(7) ?>; color: #1E2732; margin: 0; line-height: 1.25; }
+body { font-family: Helvetica, Arial, sans-serif; font-size: <?= $s(8.3) ?>; color: #1E2732; margin: 0; line-height: 1.25; }
 table { width: 100%; border-collapse: collapse; }
 td, th { vertical-align: top; padding: 0; }
 .vz { color: #A3ADBA; }
@@ -30,13 +30,13 @@ td, th { vertical-align: top; padding: 0; }
 .hd td { vertical-align: middle; }
 .hd .logo img { width: <?= $s(118) ?>; }
 .hd .tit { padding-left: <?= $s(12) ?>; border-left: <?= $s(2) ?> solid <?= $ACC ?>; }
-.hd .tit h1 { font-size: <?= $s(11.5) ?>; color: <?= $NAVY ?>; margin: 0; letter-spacing: <?= $s(0.4) ?>; }
-.hd .tit .emi { font-size: <?= $s(6.3) ?>; color: #6B7684; margin-top: <?= $s(2) ?>; }
-.veic { display: inline-block; background: #E8F0FA; color: <?= $NAVY ?>; font-weight: bold; font-size: <?= $s(8.5) ?>; padding: <?= $s(3) ?> <?= $s(8) ?>; border-radius: <?= $s(10) ?>; }
+.hd .tit h1 { font-size: <?= $s(13.6) ?>; color: <?= $NAVY ?>; margin: 0; letter-spacing: <?= $s(0.4) ?>; }
+.hd .tit .emi { font-size: <?= $s(7.4) ?>; color: #6B7684; margin-top: <?= $s(2) ?>; }
+.veic { display: inline-block; background: #E8F0FA; color: <?= $NAVY ?>; font-weight: bold; font-size: <?= $s(10) ?>; padding: <?= $s(3) ?> <?= $s(8) ?>; border-radius: <?= $s(10) ?>; }
 .num { background: <?= $NAVY ?>; color: #fff; border-radius: <?= $s(5) ?>; padding: <?= $s(4) ?> <?= $s(10) ?>; text-align: right; }
-.num .l { font-size: <?= $s(5.8) ?>; color: #BFD0E6; letter-spacing: <?= $s(0.6) ?>; }
-.num .n { font-size: <?= $s(14) ?>; font-weight: bold; }
-.st { margin-top: <?= $s(4) ?>; padding: <?= $s(2.5) ?> <?= $s(6) ?>; border-radius: <?= $s(3) ?>; font-size: <?= $s(6.5) ?>; font-weight: bold; }
+.num .l { font-size: <?= $s(6.8) ?>; color: #BFD0E6; letter-spacing: <?= $s(0.6) ?>; }
+.num .n { white-space: nowrap; font-size: <?= $s(16.5) ?>; font-weight: bold; }
+.st { margin-top: <?= $s(4) ?>; padding: <?= $s(2.5) ?> <?= $s(6) ?>; border-radius: <?= $s(3) ?>; font-size: <?= $s(7.7) ?>; font-weight: bold; }
 .st.ok { background: #EAF4EC; color: #2F6B3A; }
 .st.pend { background: #FBE9E9; color: #B00020; }
 
@@ -45,22 +45,22 @@ td, th { vertical-align: top; padding: 0; }
 .grid { border: <?= $s(0.6) ?> solid #D5DCE5; border-radius: <?= $s(4) ?>; }
 .grid td { padding: <?= $s(2.5) ?> <?= $s(5) ?>; border-left: <?= $s(0.6) ?> solid #E4E9EF; }
 .grid td.first { border-left: 0; }
-.k { display: block; font-size: <?= $s(5.3) ?>; color: #6B7684; text-transform: uppercase; letter-spacing: <?= $s(0.3) ?>; margin-bottom: <?= $s(1) ?>; }
-.val { font-size: <?= $s(7.2) ?>; }
-.card-h { font-size: <?= $s(6.3) ?>; font-weight: bold; color: <?= $NAVY ?>; letter-spacing: <?= $s(0.6) ?>; padding: <?= $s(2.5) ?> <?= $s(5) ?>; background: #EEF2F7; border-bottom: <?= $s(0.6) ?> solid #D5DCE5; }
+.k { display: block; font-size: <?= $s(6.3) ?>; color: #6B7684; text-transform: uppercase; letter-spacing: <?= $s(0.3) ?>; margin-bottom: <?= $s(1) ?>; }
+.val { font-size: <?= $s(8.5) ?>; }
+.card-h { font-size: <?= $s(7.4) ?>; font-weight: bold; color: <?= $NAVY ?>; letter-spacing: <?= $s(0.6) ?>; padding: <?= $s(2.5) ?> <?= $s(5) ?>; background: #EEF2F7; border-bottom: <?= $s(0.6) ?> solid #D5DCE5; }
 .card-h span { color: #6B7684; font-weight: normal; letter-spacing: 0; }
 
 /* Títulos de seção */
-.band { margin-top: <?= $s(6) ?>; margin-bottom: <?= $s(2) ?>; font-size: <?= $s(6.8) ?>; font-weight: bold; color: <?= $NAVY ?>; letter-spacing: <?= $s(0.8) ?>; border-left: <?= $s(3) ?> solid <?= $ACC ?>; padding-left: <?= $s(4) ?>; }
+.band { margin-top: <?= $s(6) ?>; margin-bottom: <?= $s(2) ?>; font-size: <?= $s(8) ?>; font-weight: bold; color: <?= $NAVY ?>; letter-spacing: <?= $s(0.8) ?>; border-left: <?= $s(3) ?> solid <?= $ACC ?>; padding-left: <?= $s(4) ?>; }
 .band span { color: #6B7684; font-weight: normal; letter-spacing: 0; }
 
 /* Tabelas de itens */
 .it { table-layout: fixed; }
-.it th { background: <?= $NAVY ?>; color: #fff; font-size: <?= $s(5.6) ?>; font-weight: bold; padding: <?= $s(2) ?> <?= $s(2) ?>; text-align: center; vertical-align: middle; border-left: <?= $s(0.5) ?> solid #34557F; }
-.it td { padding: <?= $s(1.8) ?> <?= $s(2.5) ?>; border-bottom: <?= $s(0.5) ?> solid #E1E6EC; vertical-align: middle; font-size: <?= $s(6.6) ?>; overflow: hidden; }
+.it th { background: <?= $NAVY ?>; color: #fff; font-size: <?= $s(6.6) ?>; font-weight: bold; padding: <?= $s(2) ?> <?= $s(2) ?>; text-align: center; vertical-align: middle; border-left: <?= $s(0.5) ?> solid #34557F; }
+.it td { padding: <?= $s(1.8) ?> <?= $s(2.5) ?>; border-bottom: <?= $s(0.5) ?> solid #E1E6EC; vertical-align: middle; font-size: <?= $s(7.8) ?>; overflow: hidden; }
 .it tr.zz td { background: #F7F9FB; }
-.it td.d { padding: <?= $s(1.8) ?> 0; text-align: center; font-size: <?= $s(6) ?>; border-left: <?= $s(0.5) ?> solid #EDF0F4; }
-.it th.d { padding: <?= $s(1.5) ?> 0; font-size: <?= $s(5) ?>; line-height: 1.1; }
+.it td.d { padding: <?= $s(1.8) ?> 0; text-align: center; font-size: <?= $s(7.1) ?>; border-left: <?= $s(0.5) ?> solid #EDF0F4; }
+.it th.d { padding: <?= $s(1.5) ?> 0; font-size: <?= $s(5.9) ?>; line-height: 1.1; }
 .it th.d.we { background: #34557F; }
 .it td.we { background: #FFF3E8; } .it td.out { background: #ECEEF1; } .it td.no { background: #C9CED6; }
 .it td.q { font-weight: bold; color: <?= $NAVY ?>; }
@@ -69,19 +69,19 @@ td, th { vertical-align: top; padding: 0; }
 /* Rodapé: valores, pagamento e assinaturas */
 .tot td { padding: <?= $s(2.5) ?> <?= $s(5) ?>; border-left: <?= $s(0.6) ?> solid #E4E9EF; vertical-align: middle; }
 .tot td.first { border-left: 0; }
-.tot .val { font-size: <?= $s(7.6) ?>; }
+.tot .val { font-size: <?= $s(9) ?>; }
 .tot td.hi { background: #E8F0FA; }
-.tot td.hi .val { font-size: <?= $s(9.5) ?>; font-weight: bold; color: <?= $NAVY ?>; }
+.tot td.hi .val { font-size: <?= $s(11.2) ?>; font-weight: bold; color: <?= $NAVY ?>; }
 .tot td.liq { background: <?= $NAVY ?>; }
 .tot td.liq .k { color: #BFD0E6; }
-.tot td.liq .val { font-size: <?= $s(10.5) ?>; font-weight: bold; color: #fff; }
-.cl { font-size: <?= $s(5.4) ?>; color: #4A5562; margin: 0 0 <?= $s(1) ?>; text-align: justify; }
-.aut { margin-top: <?= $s(5) ?>; font-size: <?= $s(6.6) ?>; }
+.tot td.liq .val { font-size: <?= $s(12.4) ?>; font-weight: bold; color: #fff; }
+.cl { font-size: <?= $s(6.4) ?>; color: #4A5562; margin: 0 0 <?= $s(1) ?>; text-align: justify; }
+.aut { margin-top: <?= $s(5) ?>; font-size: <?= $s(7.8) ?>; }
 .sig { margin-top: <?= $s(18) ?>; }
 .sig td { padding: 0 <?= $s(8) ?>; }
-.sig td div { border-top: <?= $s(0.8) ?> solid #1E2732; text-align: center; padding-top: <?= $s(2) ?>; font-size: <?= $s(6) ?>; color: #4A5562; }
+.sig td div { border-top: <?= $s(0.8) ?> solid #1E2732; text-align: center; padding-top: <?= $s(2) ?>; font-size: <?= $s(7.1) ?>; color: #4A5562; }
 .sig td div b { color: #1E2732; }
-.foot { position: fixed; bottom: <?= $s(-10) ?>; left: 0; right: 0; font-size: <?= $s(5.2) ?>; color: #8A94A1; }
+.foot { position: fixed; bottom: <?= $s(-10) ?>; left: 0; right: 0; font-size: <?= $s(6.1) ?>; color: #8A94A1; }
 .wm { position: fixed; top: 38%; left: 18%; font-size: 72pt; font-weight: bold; color: #B00020; opacity: 0.07; transform: rotate(-18deg); letter-spacing: 6pt; }
 </style></head>
 <body>
@@ -95,8 +95,8 @@ td, th { vertical-align: top; padding: 0; }
         <h1>PEDIDO DE INSERÇÃO E AUTORIZAÇÃO DE PUBLICIDADE</h1>
         <div class="emi"><?= e(implode('  ·  ', array_filter([$E['razao'] ?? null, !empty($E['cnpj']) ? 'CNPJ ' . $E['cnpj'] : null, $E['endereco'] ?? null, !empty($E['telefone']) ? 'Tel. ' . $E['telefone'] : null]))) ?: 'Grupo Mirante de Comunicação' ?></div>
     </td>
-    <td class="r" style="width:<?= $s(150) ?>; padding-right:<?= $s(8) ?>"><?php if (!empty($E['titulo'])): ?><span class="veic"><?= e($E['titulo']) ?></span><?php endif; ?></td>
-    <td style="width:<?= $s(112) ?>"><div class="num"><div class="l">PI Nº</div><div class="n"><?= e($f['num'] ?? ($pi['numero'] ?? '')) ?></div></div></td>
+    <td class="r" style="width:<?= $s(130) ?>; padding-right:<?= $s(8) ?>"><?php if (!empty($E['titulo'])): ?><span class="veic"><?= e($E['titulo']) ?></span><?php endif; ?></td>
+    <td style="width:<?= $s(138) ?>"><div class="num"><div class="l">PI Nº</div><div class="n"><?= e($f['num'] ?? ($pi['numero'] ?? '')) ?></div></div></td>
 </tr></table>
 <?php if ($pend): ?><div class="st pend">RASCUNHO · <?= $pend ?> pendência(s) na conferência — não enviar ao cliente</div><?php endif; ?>
 
