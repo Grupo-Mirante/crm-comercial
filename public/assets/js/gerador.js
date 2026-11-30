@@ -498,7 +498,7 @@
             $('#mGeradaTit').textContent = r.pis.length > 1 ? `${r.pis.length} PIs geradas` : `PI ${r.pis[0].numero} gerada`;
             $('#mGeradaBody').innerHTML = r.pis.map(p => `<div class="d-flex align-items-center gap-2 border rounded p-2 mb-2"><div class="flex-grow-1"><b>${esc(p.numero)}</b> <span class="st st-${esc(norm(p.situacao).replace(/[^a-z0-9]+/g, '-'))}">${esc(p.situacao)}</span>
                 ${p.pendencias ? `<div class="small text-red">${p.pendencias} pendência(s): corrija e gere de novo (o número é mantido).</div>` : '<div class="small text-success">Enviada à Conferência.</div>'}</div>
-                <a class="btn btn-outline-primary btn-sm" href="${esc(p.excel)}"><i class="bi bi-file-earmark-excel"></i> Baixar Excel</a><a class="btn btn-light btn-sm" href="${esc(p.link)}">Abrir</a></div>`).join('')
+                <a class="btn btn-outline-primary btn-sm" href="${esc(p.excel)}"><i class="bi bi-file-earmark-excel"></i> Baixar Excel</a><a class="btn btn-outline-primary btn-sm" href="${esc(p.pdf)}"><i class="bi bi-file-earmark-pdf"></i> Baixar PDF</a><a class="btn btn-light btn-sm" href="${esc(p.link)}">Abrir</a></div>`).join('')
                 + (r.grupo ? `<div class="small-muted">PIs mensais ligadas: ${esc(r.grupo)}</div>` : '');
             $('#mGeradaVer').href = r.pis[0].link;
             new bootstrap.Modal($('#mGerada'), { backdrop: 'static', keyboard: false }).show();

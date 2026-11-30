@@ -164,7 +164,7 @@ final class PiController extends Controller
             RascunhoService::salvar($rid, $S);
         }
         $res = PiService::gerar($S, $rid);
-        $pis = array_map(fn ($g) => $g + ['excel' => url('/pis/' . $g['id'] . '/excel'), 'link' => url('/pis/' . $g['id'])], $res['pis']);
+        $pis = array_map(fn ($g) => $g + ['excel' => url('/pis/' . $g['id'] . '/excel'), 'pdf' => url('/pis/' . $g['id'] . '/pdf'), 'link' => url('/pis/' . $g['id'])], $res['pis']);
         return $this->json(['ok' => true, 'pis' => $pis, 'grupo' => $res['grupo']]);
     }
 

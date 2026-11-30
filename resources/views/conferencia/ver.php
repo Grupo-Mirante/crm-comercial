@@ -13,6 +13,7 @@ $dif = function (string $rot, ?string $naPi, ?string $noCadastro): string {
     <div class="actions">
         <a class="btn btn-light" href="<?= e(url('/pis/' . $pi['id'] . '/imprimir')) ?>" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Ver a PI completa</a>
         <?php if (can('pis.exportar')): ?><a class="btn btn-light" href="<?= e(url('/pis/' . $pi['id'] . '/excel')) ?>"><i class="bi bi-file-earmark-excel"></i> Excel</a><?php endif; ?>
+        <?php if (can('pis.exportar')): ?><a class="btn btn-light" href="<?= e(url('/pis/' . $pi['id'] . '/pdf')) ?>"><i class="bi bi-file-earmark-pdf"></i> PDF</a><?php endif; ?>
         <a class="btn btn-light" href="<?= e(url('/pis/' . $pi['id'])) ?>">Ficha</a>
     </div>
 </div>
