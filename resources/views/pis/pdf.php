@@ -30,7 +30,7 @@ td, th { vertical-align: top; padding: 0; }
 .hd td { vertical-align: middle; }
 .hd .logo img { width: <?= $s(118) ?>; }
 .hd .tit { padding-left: <?= $s(12) ?>; border-left: <?= $s(2) ?> solid <?= $ACC ?>; }
-.hd .tit h1 { font-size: <?= $s(13.6) ?>; color: <?= $NAVY ?>; margin: 0; letter-spacing: <?= $s(0.4) ?>; }
+.hd .tit h1 { white-space: nowrap; font-size: <?= $s(12.6) ?>; color: <?= $NAVY ?>; margin: 0; letter-spacing: <?= $s(0.4) ?>; }
 .hd .tit .emi { font-size: <?= $s(7.4) ?>; color: #6B7684; margin-top: <?= $s(2) ?>; }
 .veic { display: inline-block; background: #E8F0FA; color: <?= $NAVY ?>; font-weight: bold; font-size: <?= $s(10) ?>; padding: <?= $s(3) ?> <?= $s(8) ?>; border-radius: <?= $s(10) ?>; }
 .num { background: <?= $NAVY ?>; color: #fff; border-radius: <?= $s(5) ?>; padding: <?= $s(4) ?> <?= $s(10) ?>; text-align: right; }
