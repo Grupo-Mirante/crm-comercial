@@ -17,3 +17,5 @@
 /.devtools/
 /.phpunit.cache/
 .DS_Store
+
+/vendor
