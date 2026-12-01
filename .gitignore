@@ -18,4 +18,4 @@
 /.phpunit.cache/
 .DS_Store
 
-/vendor
+vendor
