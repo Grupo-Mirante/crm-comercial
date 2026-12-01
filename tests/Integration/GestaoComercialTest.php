@@ -56,8 +56,8 @@ final class GestaoComercialTest extends TestCase
         $tela = $this->req('GET', '/conferencia/' . $a['id']);
         self::assertSame(200, $tela->status());
         self::assertStringContainsString('Checklist da Conferência', $tela->body());
-        // sem todos os itens não aprova
-        $this->req('POST', '/conferencia/' . $a['id'] . '/aprovar', ['checklist' => [1, 2, 3]]);
+        // sem o item manual (3, cliente igual ao cadastro) não aprova
+        $this->req('POST', '/conferencia/' . $a['id'] . '/aprovar', ['checklist' => [1, 2]]);
         self::assertSame('Enviada', Database::value('SELECT situacao FROM pis WHERE id = ?', [$a['id']]));
         $todos = array_map(fn ($i) => (int) $i['id'], PiWorkflow::checklist());
         $r = $this->req('POST', '/conferencia/' . $a['id'] . '/aprovar', ['checklist' => $todos]);

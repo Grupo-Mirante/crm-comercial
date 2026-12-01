@@ -320,8 +320,10 @@ final class CalculadoraPi
 
         // ------------------------------------------------------------ conferência automática (RN-45, seção 8 das regras)
         $C = [];
-        $ck = function (string $code, string $txt, string $st, string $fix, string $go) use (&$C) {
-            $C[] = ['code' => $code, 'txt' => $txt, 'st' => $st, 'fix' => $fix, 'go' => $go];
+        // $posterior: item que pode ser completado depois (briefing, aceite). Aparece para o executivo e para a Conferência,
+        // mas não segura a PI como Rascunho; é exigido mais adiante (PiWorkflow::exigirPosteriores).
+        $ck = function (string $code, string $txt, string $st, string $fix, string $go, bool $posterior = false) use (&$C) {
+            $C[] = ['code' => $code, 'txt' => $txt, 'st' => $st, 'fix' => $fix, 'go' => $go, 'posterior' => $posterior];
         };
         $blank = fn (string $k) => self::txt($f[$k] ?? '') === '';
         $tabCodes = $V ? array_map(fn ($t) => $t['codigo'], $cat->tabelas($vid, $ano)) : [];
@@ -397,12 +399,17 @@ final class CalculadoraPi
             $blank('forma') ? 'FALTA' : ($splitTV ? 'OK' : (!$parcs ? 'FALTA' : ((abs($T['parcSum'] - self::r2($T['liq'])) < 0.01 && !array_filter($parcs, fn ($p) => self::txt($p['venc'] ?? '') === '')) ? 'OK' : 'ERRO'))),
             'A soma das parcelas precisa ser igual ao valor líquido a faturar, e toda parcela precisa de vencimento.', 's6');
         $ent = array_values(array_filter($S['ent'], fn ($e) => self::txt($e['tipo'] ?? '') !== ''));
-        $ck('D09', 'Entregas especiais com área e nº do briefing', array_filter($ent, fn ($e) => self::txt($e['area'] ?? '') === '' || self::txt($e['brief'] ?? '') === '') ? 'FALTA' : 'OK', 'Abra o briefing no Marketing e informe a área responsável.', 's6');
+        $ck('D09', 'Entregas especiais com área e nº do briefing', array_filter($ent, fn ($e) => self::txt($e['area'] ?? '') === '' || self::txt($e['brief'] ?? '') === '') ? 'FALTA' : 'OK', 'Abra o briefing no Marketing e informe a área responsável (pode ser completado depois: anexe o briefing na ficha da PI).', 's6', true);
         $ck('D13', 'Promoção/sorteio com aval do jurídico', array_filter($ent, fn ($e) => preg_match('/sorteio/i', (string) $e['tipo']) && ($e['jur'] ?? '') !== 'Aprovado') ? 'FALTA' : 'OK', 'Sorteio só com aval do jurídico (Lei 5.768/1971).', 's6');
-        $ck('D10', 'Aceite do cliente (nome e data)', ($blank('ac_nome') || $blank('ac_data')) ? 'FALTA' : 'OK', 'Informe quem aceitou e quando (assinatura ou e-mail de aceite anexado).', 's6');
+        $ck('D10', 'Aceite do cliente (nome e data)', ($blank('ac_nome') || $blank('ac_data')) ? 'FALTA' : 'OK', 'Informe quem aceitou e quando, ou anexe o aceite na ficha da PI (pode ser completado depois).', 's6', true);
 
-        $pend = count(array_filter($C, fn ($c) => $c['st'] !== 'OK'));
+        // Só as obrigatórias seguram a PI como Rascunho; as posteriores ficam visíveis, mas não contam.
+        $pend = count(array_filter($C, fn ($c) => $c['st'] !== 'OK' && !$c['posterior']));
+        // Peças digitais a pedir ao cliente (G1/Imirante): enviadas depois, na ficha da PI, com o tamanho conferido (D12).
+        $pecas = array_map(fn ($p) => ['sigla' => $p['sigla'], 'nome' => $p['nome'], 'qtd' => (int) $p['quantidade'], 'obs' => (string) ($p['observacao'] ?? ''),
+            'esp' => \App\Services\PecaService::especificacao($p)], $cat->pecas(array_column([...$dig, ...$avi], 'formato_id')));
         return [
+            'pecas' => $pecas,
             'V' => $V ? self::resumoVeiculo($V) : null, 'isTV' => $isTV, 'tab' => $tab, 'ano' => $ano, 'months' => $months, 'multi' => $multi, 'splitTV' => $splitTV,
             'ins' => $ins, 'lines' => $lines, 'pat' => $pat, 'dig' => $dig, 'avi' => $avi, 'prj' => $prj, 'projBlock' => $projBlock,
             'T' => $T, 'C' => $C, 'pend' => $pend, 'parcs' => $parcs, 'ent' => $ent, 'needGs' => $needGs, 'manuais' => $manuais, 'aprovacao' => $aprov,

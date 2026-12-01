@@ -1,7 +1,7 @@
 <?php
 $f = $snap['f'] ?? [];
 $T = $R['T'] ?? [];
-$pend = json_decode((string) ($pi['pendencias'] ?? '[]'), true) ?: [];
+$pend = array_values(array_filter(json_decode((string) ($pi['pendencias'] ?? '[]'), true) ?: [], fn ($c) => empty($c['posterior'])));
 $blocos = ['insercao' => 'Inserções', 'patrocinio' => 'Patrocínios', 'digital' => 'Digital', 'publicidade_legal' => 'Publicidade legal', 'projeto' => 'Projetos especiais'];
 $porBloco = [];
 foreach ($itens as $it) {
@@ -19,6 +19,7 @@ $rota = fn (string $p) => in_array($p, \App\Core\Router::$caminhos, true);
     </div>
     <div class="actions">
         <?php if (isset($acoes['excel'])): ?><a class="btn btn-outline-primary" href="<?= e(url('/pis/' . $pi['id'] . '/excel')) ?>"><i class="bi bi-file-earmark-excel"></i> Baixar Excel</a><?php endif; ?>
+        <?php if (isset($acoes['excel'])): ?><a class="btn btn-outline-primary" href="<?= e(url('/pis/' . $pi['id'] . '/pdf')) ?>"><i class="bi bi-file-earmark-pdf"></i> Baixar PDF</a><?php endif; ?>
         <a class="btn btn-light" href="<?= e(url('/pis/' . $pi['id'] . '/imprimir')) ?>" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Imprimir</a>
         <?php foreach (['editar' => ['pencil', 'btn-primary'], 'corrigir' => ['wrench', 'btn-danger']] as $k => [$ic, $cls]): if (isset($acoes[$k])): ?>
             <form method="post" action="<?= e(url('/pis/' . $pi['id'] . '/abrir/' . $k)) ?>"><?= csrf_field() ?><button class="btn <?= $cls ?>" type="submit"><i class="bi bi-<?= $ic ?>"></i> <?= e($acoes[$k]) ?></button></form>
@@ -38,6 +39,10 @@ $rota = fn (string $p) => in_array($p, \App\Core\Router::$caminhos, true);
 <?php if ($pi['situacao'] === 'Rascunho' && $pend): ?>
 <div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i><div><b>Rascunho com <?= count($pend) ?> pendência(s).</b> A PI não vai para a Conferência até ser corrigida e gerada de novo (o número é mantido):
     <ul class="mb-0 mt-1"><?php foreach ($pend as $c): ?><li><b><?= e($c['code']) ?></b> <?= e($c['txt']) ?> — <?= e($c['fix']) ?></li><?php endforeach; ?></ul></div></div>
+<?php endif; ?>
+<?php if (!empty($posteriores) && !in_array($pi['situacao'], ['Cancelada', 'Substituída', 'Encerrada'], true)): ?>
+<div class="alert alert-info"><i class="bi bi-hourglass-split"></i><div><b>Para completar depois:</b> não impedem o envio nem a aprovação, mas são exigidos <?= e($exigirEm) ?>. Anexe o arquivo em Anexos ou informe os dados na PI.
+    <ul class="mb-0 mt-1"><?php foreach ($posteriores as $c): ?><li><b><?= e($c['code']) ?></b> <?= e($c['txt']) ?> — <?= e($c['fix']) ?></li><?php endforeach; ?></ul></div></div>
 <?php endif; ?>
 <?php if ($pi['situacao'] === 'Devolvida' && $devolucoes): $d = end($devolucoes); ?>
 <div class="alert alert-danger"><i class="bi bi-arrow-return-left"></i><div><b>Devolvida em <?= e(data_hora_br($d['devolvida_em'])) ?> por <?= e($d['por']) ?> (<?= e($d['codigos']) ?>):</b> <?= e($d['descricao']) ?><div class="small mt-1">Corrija em até 1 dia útil e gere de novo: a PI volta para a Conferência como Corrigida, com o mesmo número.</div></div></div>
@@ -145,10 +150,31 @@ $rota = fn (string $p) => in_array($p, \App\Core\Router::$caminhos, true);
                 <div class="small-muted">pedida por <?= e($a['solicitante']) ?> em <?= e(data_hora_br($a['solicitada_em'])) ?><?= $a['aprovador_nome'] ? ' · ' . e($a['aprovador_nome']) . ' em ' . e(data_hora_br($a['respondida_em'])) : '' ?></div></li><?php endforeach; ?>
         </ul></div><?php endif; ?>
 
+        <?php $pecas = \App\Services\PecaService::daPi((int) $pi['id']); if ($pecas): $faltamPecas = count(array_filter($pecas, fn ($p) => !$p['enviada'])); $podePeca = \App\Services\AnexoService::podeAnexar($pi); ?>
+        <div class="card mb-3" id="pecas"><div class="card-header"><i class="bi bi-image"></i> Peças digitais <span class="ms-auto small <?= $faltamPecas ? 'text-warning fw-semibold' : 'text-success' ?>"><?= $faltamPecas ? $faltamPecas . ' de ' . count($pecas) . ' a enviar' : 'todas enviadas' ?></span></div>
+            <div class="card-body small-muted py-2">Peça ao cliente nos tamanhos exatos da tabela. Ao enviar, o CRM mede a imagem e recusa se o tamanho ou o peso não baterem. Pode ser enviada depois da aprovação (D12), mas é exigida <?= e($exigirEm) ?>.</div>
+            <ul class="list-group list-group-flush">
+                <?php foreach ($pecas as $p): $env = $p['enviada']; ?>
+                <li class="list-group-item small">
+                    <div class="d-flex gap-2 align-items-start"><i class="bi <?= $env ? 'bi-check-circle-fill text-success' : 'bi-hourglass-split text-warning' ?>"></i>
+                        <div class="flex-grow-1"><b><?= e($p['sigla']) ?></b> · <?= e($p['nome']) ?><?= (int) $p['quantidade'] > 1 ? ' ' . (int) $p['numero'] . '/' . (int) $p['quantidade'] : '' ?>
+                            <div class="small-muted"><?= e($p['especificacao']) ?><?= $p['observacao'] ? ' · ' . e($p['observacao']) : '' ?></div>
+                            <?php if ($env): ?><div class="small"><a href="<?= e(url('/anexos/' . $env['anexo_id'])) ?>" target="_blank" rel="noopener"><?= e($env['nome_original']) ?></a> · <?= $env['medida'] ? (int) $env['largura'] . 'x' . (int) $env['altura'] . ' px conferido' : 'sem medição' ?> · <?= (int) $env['peso_kb'] ?> KB</div><?php endif; ?>
+                        </div></div>
+                    <?php if ($podePeca): ?><form class="row g-1 mt-1" method="post" action="<?= e(url('/pis/' . $pi['id'] . '/pecas')) ?>" enctype="multipart/form-data">
+                        <?= csrf_field() ?><input type="hidden" name="peca" value="<?= (int) $p['id'] ?>"><input type="hidden" name="numero" value="<?= (int) $p['numero'] ?>">
+                        <div class="col-8"><input class="form-control form-control-sm" type="file" name="arquivo" required aria-label="Arquivo da peça <?= e($p['nome']) ?>"></div>
+                        <div class="col-4 d-grid"><button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-upload"></i> <?= $env ? 'Trocar' : 'Enviar' ?></button></div>
+                    </form><?php endif; ?>
+                </li>
+                <?php endforeach; ?>
+            </ul></div>
+        <?php endif; ?>
+
         <?php $anexos = \App\Core\Database::all("SELECT a.id, a.tipo, a.nome_original, a.criado_em, a.enviado_por, u.nome AS por FROM anexos a JOIN usuarios u ON u.id = a.enviado_por WHERE a.entidade = 'pi' AND a.entidade_id = ? AND a.excluido_em IS NULL ORDER BY a.id", [(int) $pi['id']]); ?>
         <div class="card mb-3"><div class="card-header"><i class="bi bi-paperclip"></i> Anexos <span class="ms-auto small-muted">aceite, briefing, jurídico, comprovante</span></div>
             <ul class="list-group list-group-flush">
-                <?php if (!$anexos): ?><li class="list-group-item small-muted small">Nenhum anexo. Anexe o aceite do cliente (assinatura ou e-mail) antes da conferência (D10).</li><?php endif; ?>
+                <?php if (!$anexos): ?><li class="list-group-item small-muted small">Nenhum anexo. O aceite do cliente (D10) e o briefing (D09) podem ser anexados depois da aprovação.</li><?php endif; ?>
                 <?php foreach ($anexos as $an): ?><li class="list-group-item small d-flex gap-2 align-items-center"><a href="<?= e(url('/anexos/' . $an['id'])) ?>" target="_blank" rel="noopener"><i class="bi bi-file-earmark"></i> <?= e($an['nome_original']) ?></a>
                     <span class="small-muted"><?= e(\App\Services\AnexoService::TIPOS[$an['tipo']] ?? $an['tipo']) ?> · <?= e($an['por']) ?></span>
                     <?php if ((int) $an['enviado_por'] === \App\Services\Auth::id() || \App\Services\Auth::isAdmin()): ?><form class="ms-auto" method="post" action="<?= e(url('/anexos/' . $an['id'] . '/excluir')) ?>" data-confirm="Excluir o anexo <?= e($an['nome_original']) ?>?" data-confirm-button="Excluir"><?= csrf_field() ?><button class="btn btn-link btn-sm text-danger p-0" type="submit" aria-label="Excluir anexo"><i class="bi bi-trash"></i></button></form><?php endif; ?></li><?php endforeach; ?>
@@ -156,7 +182,7 @@ $rota = fn (string $p) => in_array($p, \App\Core\Router::$caminhos, true);
             <?php if (\App\Services\AnexoService::podeAnexar($pi)): ?>
             <form class="card-body border-top row g-2" method="post" action="<?= e(url('/pis/' . $pi['id'] . '/anexos')) ?>" enctype="multipart/form-data">
                 <?= csrf_field() ?>
-                <div class="col-5"><select class="form-select form-select-sm" name="tipo" aria-label="Tipo do anexo"><?php foreach (\App\Services\AnexoService::TIPOS as $k => $t): ?><option value="<?= e($k) ?>"><?= e($t) ?></option><?php endforeach; ?></select></div>
+                <div class="col-5"><select class="form-select form-select-sm" name="tipo" aria-label="Tipo do anexo"><?php foreach (\App\Services\AnexoService::TIPOS as $k => $t): if ($k === 'peca') continue; ?><option value="<?= e($k) ?>"><?= e($t) ?></option><?php endforeach; ?></select></div>
                 <div class="col-7"><input class="form-control form-control-sm" type="file" name="arquivo" required accept=".pdf,.jpg,.jpeg,.png,.eml,.msg,.docx,.xlsx,.txt" aria-label="Arquivo"></div>
                 <div class="col-12"><button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-upload"></i> Anexar</button> <span class="small-muted">até <?= (int) config('app.uploads.max_mb', 10) ?> MB · PDF, imagem, e-mail, Word ou Excel</span></div>
             </form>

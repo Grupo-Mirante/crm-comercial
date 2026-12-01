@@ -53,6 +53,7 @@ return function (Router $r): void {
         $r->get('/pis', [PiController::class, 'index']);
         $r->get('/pis/{id}', [PiController::class, 'ver']);
         $r->get('/pis/{id}/excel', [PiController::class, 'excel'], ['perm:pis.exportar']);
+        $r->get('/pis/{id}/pdf', [PiController::class, 'pdf'], ['perm:pis.exportar']);
         $r->get('/pis/{id}/imprimir', [PiController::class, 'imprimir']);
         $r->post('/pis/{id}/abrir/{modo}', [PiController::class, 'abrir'], ['perm:pis.criar']);
         $r->post('/pis/{id}/acao/{acao}', [PiController::class, 'acao']);
@@ -69,6 +70,7 @@ return function (Router $r): void {
 
         // ------------------------------------------------------------ anexos da PI
         $r->post('/pis/{id}/anexos', [OperacaoController::class, 'enviarAnexo']);
+        $r->post('/pis/{id}/pecas', [OperacaoController::class, 'enviarPeca']);
         $r->get('/anexos/{id}', [OperacaoController::class, 'baixarAnexo']);
         $r->post('/anexos/{id}/excluir', [OperacaoController::class, 'excluirAnexo']);
 

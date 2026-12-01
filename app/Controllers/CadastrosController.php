@@ -443,7 +443,8 @@ final class CadastrosController extends Controller
         foreach (Database::all("SELECT id, nome FROM veiculos WHERE tipo = 'Digital' ORDER BY ordem") as $v) {
             $veiculos[(int) $v['id']] = $v['nome'];
         }
-        return $this->view('cadastros/formato', ['titulo' => empty($f['id']) ? 'Novo formato' : 'Formato ' . $f['sigla'], 'f' => $f, 'veiculos' => $veiculos]);
+        return $this->view('cadastros/formato', ['titulo' => empty($f['id']) ? 'Novo formato' : 'Formato ' . $f['sigla'], 'f' => $f, 'veiculos' => $veiculos,
+            'pecas' => old('pecas', empty($f['id']) ? '' : \App\Services\PecaService::paraTexto((int) $f['id']))]);
     }
 
     public function salvarFormato(Request $r): Response
@@ -477,14 +478,23 @@ final class CadastrosController extends Controller
         if ($d['nome'] === '') {
             $e['nome'] = 'Informe o nome do formato.';
         }
+        $pecas = [];
+        try {
+            $pecas = \App\Services\PecaService::lerTexto($r->str('pecas'));
+        } catch (\App\Core\BusinessException $ex) {
+            $e['pecas'] = $ex->getMessage();
+        }
         if ($e) {
             throw new ValidationException($e);
         }
-        if ($id) {
-            Database::update('formatos_midia', $d, ['id' => $id]);
-        } else {
-            $id = Database::insert('formatos_midia', $d);
-        }
+        Database::transaction(function () use (&$id, $d, $pecas) {
+            if ($id) {
+                Database::update('formatos_midia', $d, ['id' => $id]);
+            } else {
+                $id = Database::insert('formatos_midia', $d);
+            }
+            \App\Services\PecaService::salvarDoFormato((int) $id, $pecas);
+        });
         Auditoria::registrar($antes ? 'formato_alterado' : 'formato_criado', 'formato', $id, 'Formato ' . $d['sigla'], $antes, $d);
         return $this->voltar('/cadastros/formatos?veiculo=' . $vid, 'Formato ' . $d['sigla'] . ' salvo. Sem preço na tabela, ele aparece como "sob consulta" (preço manual com aprovação).');
     }

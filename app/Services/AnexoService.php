@@ -17,12 +17,17 @@ use App\Core\HttpException;
  */
 final class AnexoService
 {
-    public const TIPOS = ['aceite' => 'Aceite do cliente', 'briefing' => 'Briefing', 'juridico' => 'Aval do jurídico', 'comprovante' => 'Comprovante de veiculação', 'carta' => 'Carta de credenciamento', 'outro' => 'Outro'];
+    public const TIPOS = ['aceite' => 'Aceite do cliente', 'briefing' => 'Briefing', 'juridico' => 'Aval do jurídico', 'comprovante' => 'Comprovante de veiculação', 'carta' => 'Carta de credenciamento', 'peca' => 'Peça digital', 'outro' => 'Outro'];
     private const EXT = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'text/plain' => 'txt',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/CDFV2' => 'msg'];
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/CDFV2' => 'msg',
+        // peças digitais (PecaService): aceitos só quando a peça pede esse tipo
+        'image/gif' => 'gif', 'application/zip' => 'zip', 'video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'video/x-msvideo' => 'avi', 'application/vnd.ms-excel' => 'xls', 'text/html' => 'html'];
 
-    /** @param array<string,mixed> $arquivo item de $_FILES */
-    public static function enviar(int $piId, string $tipo, array $arquivo): int
+    /**
+     * @param array<string,mixed> $arquivo item de $_FILES
+     * @param list<string> $tiposExtras tipos (mime) liberados só nesta chamada, além dos da configuração (peças digitais)
+     */
+    public static function enviar(int $piId, string $tipo, array $arquivo, array $tiposExtras = []): int
     {
         $pi = PiService::obter($piId);
         if (!self::podeAnexar($pi)) {
@@ -45,7 +50,7 @@ final class AnexoService
             throw new BusinessException('O arquivo deve ter até ' . Config::get('app.uploads.max_mb', 10) . ' MB.');
         }
         $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($tmp);
-        $permitidos = array_merge((array) Config::get('app.uploads.tipos', []), ['application/CDFV2']);
+        $permitidos = array_merge((array) Config::get('app.uploads.tipos', []), ['application/CDFV2'], $tiposExtras);
         if (!in_array($mime, $permitidos, true) || !isset(self::EXT[$mime])) {
             throw new BusinessException('Tipo de arquivo não aceito (' . $mime . '). Envie PDF, imagem (JPG/PNG), e-mail (.eml/.msg), Word ou Excel.');
         }

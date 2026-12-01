@@ -69,8 +69,19 @@ final class OperacaoController extends Controller
     public function enviarAnexo(Request $r): Response
     {
         $id = $this->id($r);
+        if ($r->str('tipo') === 'peca') {
+            throw new \App\Core\BusinessException('Envie as peças digitais no quadro "Peças digitais", onde o tamanho é conferido.');
+        }
         AnexoService::enviar($id, $r->str('tipo'), (array) ($r->files['arquivo'] ?? []));
         return $this->voltar('/pis/' . $id, 'Anexo incluído.');
+    }
+
+    /** Peça digital (G1/Imirante): confere tamanho e peso da imagem antes de aceitar. */
+    public function enviarPeca(Request $r): Response
+    {
+        $id = $this->id($r);
+        $res = \App\Services\PecaService::enviar($id, $r->int('peca'), max(1, $r->int('numero')), (array) ($r->files['arquivo'] ?? []));
+        return $this->voltar('/pis/' . $id . '#pecas', $res['medida'] ? "Peça recebida: {$res['largura']}x{$res['altura']} px, tamanho conferido." : 'Peça recebida (vídeo, HTML5 ou tag: sem medição automática).');
     }
 
     public function baixarAnexo(Request $r): Response

@@ -15,6 +15,7 @@ use App\Services\Auth;
 use App\Services\Calculo\Catalogo;
 use App\Services\Calculo\DiasExibicao;
 use App\Services\ExcelPiService;
+use App\Services\PdfPiService;
 use App\Services\ParcelamentoService;
 use App\Services\PiService;
 use App\Services\PiWorkflow;
@@ -163,7 +164,7 @@ final class PiController extends Controller
             RascunhoService::salvar($rid, $S);
         }
         $res = PiService::gerar($S, $rid);
-        $pis = array_map(fn ($g) => $g + ['excel' => url('/pis/' . $g['id'] . '/excel'), 'link' => url('/pis/' . $g['id'])], $res['pis']);
+        $pis = array_map(fn ($g) => $g + ['excel' => url('/pis/' . $g['id'] . '/excel'), 'pdf' => url('/pis/' . $g['id'] . '/pdf'), 'link' => url('/pis/' . $g['id'])], $res['pis']);
         return $this->json(['ok' => true, 'pis' => $pis, 'grupo' => $res['grupo']]);
     }
 
@@ -216,7 +217,7 @@ final class PiController extends Controller
             'avi' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'unit' => $x['unit'], 'cmcol' => $x['cmcol'], 'pub' => $x['pub'], 'tab' => $x['tab'], 'total' => $x['total'], 'semPreco' => $x['semPreco']], $R['avi']),
             'prj' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'cota' => $x['cota'], 'q' => $x['q'], 'unit' => $x['unit'], 'tab' => $x['tab'], 'total' => $x['total'], 'disp' => $x['disp'],
                 'venc' => $x['venc'], 'excede' => $x['excede'], 'outroVeic' => $x['outroVeic'], 'semCota' => $x['semCota'], 'ate' => $x['ate']], $R['prj']),
-            'T' => $R['T'], 'C' => $R['C'], 'pend' => $R['pend'], 'needGs' => $R['needGs'], 'aprovacao' => $R['aprovacao'], 'conflitos' => $R['conflitos'] ?? [], 'executivo' => $R['executivo'] ?? null,
+            'T' => $R['T'], 'C' => $R['C'], 'pend' => $R['pend'], 'pecas' => $R['pecas'] ?? [], 'needGs' => $R['needGs'], 'aprovacao' => $R['aprovacao'], 'conflitos' => $R['conflitos'] ?? [], 'executivo' => $R['executivo'] ?? null,
         ];
     }
 
@@ -301,6 +302,7 @@ final class PiController extends Controller
             'grupo' => $pi['grupo_id'] ? Database::all('SELECT id, numero, situacao, mes_referencia, valor_liquido FROM pis WHERE grupo_id = ? ORDER BY numero', [(int) $pi['grupo_id']]) : [],
             'derivadas' => Database::all('SELECT id, numero, tipo, situacao FROM pis WHERE pi_origem_id = ? ORDER BY id', [$id]),
             'acoes' => PiWorkflow::acoes($pi),
+            'posteriores' => PiWorkflow::pendenciasPosteriores($pi), 'exigirEm' => PiWorkflow::exigirPosterioresEm(),
             'motivos' => Database::all('SELECT codigo, descricao FROM motivos_devolucao WHERE ativo = 1 ORDER BY ordem'),
         ]);
     }
@@ -343,6 +345,16 @@ final class PiController extends Controller
         [$arquivo, $nome] = ExcelPiService::gerarArquivo((int) $pi['id']);
         \App\Services\Auditoria::registrar('pi_excel', 'pi', (int) $pi['id'], 'Excel baixado: ' . $nome);
         return Response::download($arquivo, $nome, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', true);
+    }
+
+    /** PDF da PI: uma página A4 paisagem (mesma permissão do Excel). */
+    public function pdf(Request $r): Response
+    {
+        $this->exigir('pis.exportar');
+        $pi = PiService::obter($this->id($r));
+        [$arquivo, $nome] = PdfPiService::gerarArquivo((int) $pi['id']);
+        \App\Services\Auditoria::registrar('pi_pdf', 'pi', (int) $pi['id'], 'PDF baixado: ' . $nome);
+        return Response::download($arquivo, $nome, 'application/pdf', true);
     }
 
     /** Versão para impressão (A4 paisagem). */
