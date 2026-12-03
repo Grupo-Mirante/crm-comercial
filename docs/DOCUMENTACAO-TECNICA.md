@@ -133,6 +133,7 @@ Cada execução fica em `rotinas_execucoes`. Os prazos ficam em `SlaService` (di
 | `APP_DEBUG` | detalhes de erro na tela — ignorado em produção |
 | `APP_URL` | endereço completo, sem barra no final |
 | `APP_TRUST_PROXY` | `true` só atrás de proxy que termina o HTTPS |
+| `APP_TRUSTED_PROXIES` | faixas (CIDR, separadas por vírgula) cujo `X-Forwarded-For` é aceito para achar o IP real; vazio = faixas da GoCache, `none` = nenhum |
 | `DB_HOST`, `DB_PORT`, `DB_SOCKET`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | conexão MySQL |
 | `SESSION_IDLE_MINUTES`, `SESSION_ABSOLUTE_MINUTES` | expiração da sessão (máximo 720) |
 | `MAIL_*` | SMTP opcional |

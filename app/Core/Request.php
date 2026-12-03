@@ -82,9 +82,74 @@ final class Request
         return $this->params[$key] ?? '';
     }
 
+    /**
+     * IP real de quem acessa. Atrás da GoCache (ou outro proxy listado em app.trusted_proxies), REMOTE_ADDR é
+     * o IP do proxy; então lê o X-Forwarded-For da direita para a esquerda, pulando os proxies confiáveis, e usa
+     * o primeiro IP que não é proxy. Se a conexão não veio de um proxy confiável, o cabeçalho é ignorado
+     * (qualquer um pode escrever um X-Forwarded-For falso).
+     */
     public function ip(): string
     {
-        return (string) ($this->server['REMOTE_ADDR'] ?? '0.0.0.0');
+        $remoto = trim((string) ($this->server['REMOTE_ADDR'] ?? ''));
+        if ($remoto === '' || filter_var($remoto, FILTER_VALIDATE_IP) === false) {
+            return '0.0.0.0';
+        }
+        $proxies = self::proxiesConfiaveis();
+        if (!self::ipNaLista($remoto, $proxies)) {
+            return $remoto;
+        }
+        $cadeia = array_reverse(array_map('trim', explode(',', (string) ($this->server['HTTP_X_FORWARDED_FOR'] ?? ''))));
+        foreach ($cadeia as $ip) {
+            if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+                break; // valor inválido: não confia no que vem antes dele
+            }
+            if (!self::ipNaLista($ip, $proxies)) {
+                return $ip;
+            }
+        }
+        return $remoto;
+    }
+
+    /** @return list<string> faixas (CIDR ou IP) de app.trusted_proxies */
+    private static function proxiesConfiaveis(): array
+    {
+        $v = Config::get('app.trusted_proxies', []);
+        $lista = is_array($v) ? $v : explode(',', (string) $v);
+        return array_values(array_filter(array_map(fn ($x) => trim((string) $x), $lista), fn ($x) => $x !== ''));
+    }
+
+    /** @param list<string> $faixas */
+    public static function ipNaLista(string $ip, array $faixas): bool
+    {
+        $bin = @inet_pton($ip);
+        if ($bin === false) {
+            return false;
+        }
+        foreach ($faixas as $faixa) {
+            [$rede, $bits] = str_contains($faixa, '/') ? explode('/', $faixa, 2) : [$faixa, null];
+            $redeBin = @inet_pton($rede);
+            if ($redeBin === false || strlen($redeBin) !== strlen($bin)) {
+                continue;
+            }
+            $total = strlen($bin) * 8;
+            $bits = $bits === null ? $total : (int) $bits;
+            if ($bits < 0 || $bits > $total) {
+                continue;
+            }
+            $bytes = intdiv($bits, 8);
+            $resto = $bits % 8;
+            if (substr($bin, 0, $bytes) !== substr($redeBin, 0, $bytes)) {
+                continue;
+            }
+            if ($resto === 0) {
+                return true;
+            }
+            $mascara = (0xFF << (8 - $resto)) & 0xFF;
+            if ((ord($bin[$bytes]) & $mascara) === (ord($redeBin[$bytes]) & $mascara)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function userAgent(): string
