@@ -18,4 +18,5 @@
 /.phpunit.cache/
 .DS_Store
 
-vendor
+# Dependências do Composer: gere com "composer install --no-dev" em cada servidor
+/vendor/
