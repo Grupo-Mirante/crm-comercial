@@ -360,8 +360,8 @@ final class PiFluxoTest extends TestCase
         $p2 = $this->pi($r['pis'][1]['id']);
         self::assertSame($p1['grupo_id'], $p2['grupo_id']);
         self::assertSame('2026-11', $p1['mes_referencia']);
-        self::assertSame('604.00', (string) $p1['valor_liquido']);
-        self::assertSame('302.00', (string) $p2['valor_liquido']);
+        self::assertSame('584.00', (string) $p1['valor_liquido']);
+        self::assertSame('292.00', (string) $p2['valor_liquido']);
         self::assertSame('2026-12-31', Database::value('SELECT vencimento FROM pi_parcelas WHERE pi_id = ?', [$p1['id']]));
         self::assertSame('Enviada', $p1['situacao'], 'D07 da TV dividida: parcela por PI mensal');
         // RN-55: cada PI mensal é cancelada separadamente

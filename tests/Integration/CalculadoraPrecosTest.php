@@ -34,7 +34,7 @@ final class CalculadoraPrecosTest extends TestCase
 
     public function testRn12TvPrecoDo30VezesIndice(): void
     {
-        self::assertSame(302.0, $this->preco('TV', 'HORA', 'MA1', 'base_30s'), 'HORA São Luís 30" = R$ 302 (tabela 2026)');
+        self::assertSame(292.0, $this->preco('TV', 'HORA', 'MA1', 'base_30s'), 'HORA São Luís 30" = R$ 292 (lista de dezembro/2026)');
         $S = $this->estadoBase('TV');
         $S['ins'] = [
             ['s' => 'HORA — Hora Um', 'dur' => 30, 'gm' => ['2026-12' => ['1' => 1]]],
@@ -44,8 +44,8 @@ final class CalculadoraPrecosTest extends TestCase
         ];
         $R = $this->calc($S);
         $u = array_map(fn ($x) => round($x['unit'], 4), $R['ins']);
-        self::assertSame([302.0, 453.0, 113.25, 151.0], $u, '30"×1 · 45"×1,5 · 5"×0,375 · 15"×0,5 (índice do programa)');
-        self::assertEqualsWithDelta(302 + 453 + 113.25 + 302, $R['T']['insBruto'], 0.001);
+        self::assertSame([292.0, 438.0, 109.5, 146.0], $u, '30"×1 · 45"×1,5 · 5"×0,375 · 15"×0,5 (índice do programa)');
+        self::assertEqualsWithDelta(292 + 438 + 109.5 + 292, $R['T']['insBruto'], 0.001);
         self::assertSame(5, $R['T']['nIns']);
     }
 
@@ -66,7 +66,7 @@ final class CalculadoraPrecosTest extends TestCase
         $R = $this->calc($S);
         self::assertSame(16753 * 2, $R['T']['imp']);
         self::assertEqualsWithDelta(1.61 * 2, $R['T']['grp'], 0.00001);
-        self::assertEqualsWithDelta(604 / 33506 * 1000, $R['T']['cpm'], 0.0001);
+        self::assertEqualsWithDelta(584 / 33506 * 1000, $R['T']['cpm'], 0.0001);
     }
 
     public function testRn13RadioPorDuracaoEVerba(): void
@@ -266,8 +266,8 @@ final class CalculadoraPrecosTest extends TestCase
         self::assertSame(['2026-12-01', '2026-12-22'], [$partes[1]['f']['ini'], $partes[1]['f']['fim']], 'PI de 01 a 22/12');
         self::assertSame('2026-12-31', $partes[0]['parc'][0]['venc'], 'PI de novembro vence em 31/12 (RN-20)');
         self::assertSame('2027-01-29', $partes[1]['parc'][0]['venc']);
-        self::assertSame(604.0 + 500, $partes[0]['parc'][0]['val'], 'produção só na PI do 1º mês (ajuste A-01)');
-        self::assertSame(604.0, $partes[1]['parc'][0]['val']);
+        self::assertSame(584.0 + 500, $partes[0]['parc'][0]['val'], 'produção só na PI do 1º mês (ajuste A-01)');
+        self::assertSame(584.0, $partes[1]['parc'][0]['val']);
         self::assertSame('1 de 2', $partes[0]['f']['parte']);
     }
 
