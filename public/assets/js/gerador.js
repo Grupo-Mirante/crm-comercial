@@ -12,7 +12,7 @@
     const B = JSON.parse($('#boot').textContent);
 
     let S = B.estado || {};
-    ['ins', 'pat', 'dig', 'avi', 'prj', 'ent', 'parc'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
+    ['ins', 'pat', 'dig', 'avi', 'prj', 'ent', 'parc', 'mult'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
     S.f = S.f && typeof S.f === 'object' && !Array.isArray(S.f) ? S.f : {};
     S.ins.forEach(l => { if (!l.gm || Array.isArray(l.gm)) l.gm = {}; });
     let R = null, CAT = null, CUR = null, RID = B.rascunho || null, catKey = '';
@@ -124,10 +124,10 @@
             S.ins.forEach((l, i) => {
                 const p = prog(l.s), air = p ? p.dias : null, g = (l.gm || {})[CUR] || {};
                 h += `<div class="gm-line" id="li${i}"><div class="row g-2 align-items-end">
-                    ${fld('col-md-5', 'Programa (sigla — nome)', sigInput('ins', i, l, 'dlP', p))}
+                    ${fld('col-md-4', 'Programa (sigla — nome)', sigInput('ins', i, l, 'dlP', p))}
                     ${fld('col-4 col-md-1', 'Dur (")', `<select class="form-select form-select-sm" data-l="ins|${i}|dur">${opts(DURS, l.dur)}</select>`)}
                     ${fld('col-8 col-md-2', 'Cobrança', `<select class="form-select form-select-sm" data-l="ins|${i}|cob">${opts(COB, l.cob || 'Avulsa')}</select>`)}
-                    ${fld('col-4 col-md-1', 'Desc. %', inp('ins', i, 'desc', l.desc, 'type="number" min="0" max="100" step="0.5"'))}
+                    ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('ins', i, 'desc', l.desc, 'type="number" min="0" max="100" step="0.5"'))}
                     ${fld('col-6 col-md-2', 'Preço manual', inp('ins', i, 'man', l.man, 'type="number" min="0" step="0.01" placeholder="tabela"'))}
                     ${delBtn('ins', i)}</div>
                     <div class="info" id="ii${i}"></div>`;
@@ -156,7 +156,7 @@
                     ${multi ? fld('col-6 col-md-2', 'Mês', `<select class="form-select form-select-sm" data-l="pat|${i}|mk">${opts(months.map(x => x.key), l.mk, months.map(x => x.short))}</select>`) : ''}
                     ${fld('col-3 col-md-1', 'Cotas', inp('pat', i, 'cot', l.cot, 'type="number" min="1" placeholder="1"'))}
                     ${fld('col-5 col-md-2', 'Cobrança', `<select class="form-select form-select-sm" data-l="pat|${i}|cob">${opts(COB, l.cob || 'Avulsa')}</select>`)}
-                    ${fld('col-4 col-md-1', 'Desc. %', inp('pat', i, 'desc', l.desc, 'type="number" min="0" max="100" step="0.5"'))}
+                    ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('pat', i, 'desc', l.desc, 'type="number" min="0" max="100" step="0.5"'))}
                     ${fld('col-6 col-md-2', 'Preço manual', inp('pat', i, 'man', l.man, 'type="number" min="0" step="0.01" placeholder="tabela"'))}
                     ${fld('col-4 col-md-1', 'Outras ins.', inp('pat', i, 'out', l.out, 'type="number" min="0"'))}
                     ${fld('col-md-6', 'Observação', inp('pat', i, 'obs', l.obs))}
@@ -174,7 +174,7 @@
                     ${fld('col-md-5', 'Formato (sigla — nome)', sigInput('dig', i, l, 'dlD', d))}
                     ${cpm ? fld('col-6 col-md-2', qlab, inp('dig', i, 'ent', l.ent, 'type="number" min="0" step="1000"')) : fld('col-4 col-md-1', qlab, inp('dig', i, 'qtd', l.qtd, 'type="number" min="1" placeholder="1"'))}
                     ${fld('col-6 col-md-2', 'Cobrança', `<select class="form-select form-select-sm" data-l="dig|${i}|cob">${opts(COBD, l.cob || 'Pago')}</select>`)}
-                    ${fld('col-4 col-md-1', 'Desc. %', inp('dig', i, 'desc', l.desc, 'type="number" min="0" max="100"'))}
+                    ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('dig', i, 'desc', l.desc, 'type="number" min="0" max="100"'))}
                     ${fld('col-6 col-md-2', cpm ? 'CPM manual' : 'Preço manual', inp('dig', i, 'man', l.man, 'type="number" min="0" step="0.01" placeholder="tabela"'))}
                     ${fld('col-6 col-md-2', 'Início', inp('dig', i, 'ini', l.ini || S.f.ini, 'type="date"'))}${fld('col-6 col-md-2', 'Fim', inp('dig', i, 'fim', l.fim || S.f.fim, 'type="date"'))}
                     ${fld('col-md-6', 'Observação', inp('dig', i, 'obs', l.obs))}${delBtn('dig', i)}</div>
@@ -194,7 +194,7 @@
                     ${fld('col-4 col-md-1', 'Altura cm', inp('avi', i, 'cm', l.cm, 'type="number" min="0" step="0.5"'))}
                     ${fld('col-4 col-md-1', 'Public.', inp('avi', i, 'pub', l.pub, 'type="number" min="1" placeholder="1"'))}
                     ${fld('col-md-4', 'Datas de publicação', inp('avi', i, 'datas', l.datas))}
-                    ${fld('col-4 col-md-1', 'Desc. %', inp('avi', i, 'desc', l.desc, 'type="number" min="0" max="100"'))}
+                    ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('avi', i, 'desc', l.desc, 'type="number" min="0" max="100"'))}
                     ${fld('col-6 col-md-2', 'R$ cm/col manual', inp('avi', i, 'man', l.man, 'type="number" min="0" step="0.01" placeholder="tabela"'))}${delBtn('avi', i)}</div>
                     <div class="info" id="vi${i}"></div></div>`;
             });
@@ -216,7 +216,7 @@
                 ${fld('col-md-3', 'Cota', `<select class="form-select form-select-sm" data-l="prj|${i}|cota">${cOpts}</select>`)}
                 ${fld('col-3 col-md-1', 'Qtd', inp('prj', i, 'q', l.q, 'type="number" min="1" placeholder="1"'))}
                 ${fld('col-5 col-md-2', 'Cobrança', `<select class="form-select form-select-sm" data-l="prj|${i}|cob">${opts(['Pago', 'Bonificado'], l.cob || 'Pago')}</select>`)}
-                ${fld('col-4 col-md-1', 'Desc. %', inp('prj', i, 'desc', l.desc, 'type="number" min="0" max="100" step="0.5"'))}
+                ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('prj', i, 'desc', l.desc, 'type="number" min="0" max="100" step="0.5"'))}
                 ${fld('col-md-6', 'Observação', inp('prj', i, 'obs', l.obs))}${delBtn('prj', i)}</div>
                 <div class="info" id="ji${i}"></div></div>`;
         });
@@ -235,6 +235,27 @@
             ${fld('col-4 col-md-2', 'Nº briefing', inp('ent', i, 'brief', l.brief))}
             ${fld('col-md-3', 'Aval do jurídico', `<select class="form-select form-select-sm" data-l="ent|${i}|jur">${opts(L['Aval do jurídico'] || [], l.jur || 'Não se aplica')}</select>`)}${delBtn('ent', i)}</div></div>`).join('')
             : '<div class="small-muted mb-2">Nenhuma entrega especial.</div>';
+    }
+
+    // Multiplicidade: nenhuma, uma ou várias linhas; cada uma soma quantidade × percentual sobre a mídia negociada.
+    const pctTxt = v => num(v, v % 1 ? 1 : 0);
+    function multInfo(l) {
+        const q = +l.q || 0, p = +l.pct || 0, base = R ? R.T.multBase : 0;
+        return q && p ? `${num(q)} × ${pctTxt(p)}% = <b>${pctTxt(q * p)}%</b> · R$ ${brl(base * q * p / 100)}` : 'informe quantidade e percentual';
+    }
+    function renderMult() {
+        $('#mults').innerHTML = S.mult.length ? S.mult.map((l, i) => `<div class="row g-2 mb-1 align-items-end">
+            ${fld('col-4 col-md-2', 'Quantidade', inp('mult', i, 'q', l.q, 'type="number" min="1" step="1" placeholder="ex.: 2"'))}
+            ${fld('col-4 col-md-2', 'Percentual %', inp('mult', i, 'pct', l.pct, 'type="number" min="0" step="0.5" placeholder="ex.: 40"'))}
+            <div class="col-md-5 pb-1"><span class="small-muted" data-multinfo="${i}">${multInfo(l)}</span></div>
+            ${delBtn('mult', i)}</div>`).join('') + '<div class="small mt-1" id="multTot"></div>'
+            : '<div class="small-muted mb-2">Nenhuma multiplicidade.</div>';
+        updateMult();
+    }
+    function updateMult() {
+        $$('[data-multinfo]').forEach(el => { const l = S.mult[+el.dataset.multinfo]; if (l) el.innerHTML = multInfo(l); });
+        const tot = $('#multTot');
+        if (tot) tot.innerHTML = R && R.T.mult ? `Total da multiplicidade: <b>${pctTxt(R.T.multPct)}%</b> sobre R$ ${brl(R.T.multBase)} (mídia já com desconto) = <b>R$ ${brl(R.T.mult)}</b>, somado ao negociado.` : '';
     }
 
     function renderParcs() {
@@ -297,13 +318,14 @@
         const T = R.T;
         $('#rNeg').textContent = 'R$ ' + brl(T.neg);
         const linhas = [['Valor de tabela', 'R$ ' + brl(T.tab)], ['Desconto', 'R$ ' + brl(T.desc) + ' (' + num(T.descPct * 100, 1) + '%)'], ['Bonificado', 'R$ ' + brl(T.bonif)]];
+        if (T.mult) linhas.push(['Multiplicidade (' + pctTxt(T.multPct) + '%)', '+ R$ ' + brl(T.mult)]);
         if (T.comPct) linhas.push(['Comissão (' + num(T.comPct * 100, 2) + '%)', '− R$ ' + brl(T.com)]);
         linhas.push(['Líquido a faturar', 'R$ ' + brl(T.liq), 'liq']);
         if (T.nIns) linhas.push(['Inserções', num(T.nIns)]);
         if (R.isTV && T.imp) linhas.push(['Impactos · GRP', num(T.imp) + ' · ' + num(T.grp, 1)], ['CPM', 'R$ ' + brl(T.cpm)]);
         if (R.splitTV) linhas.push(['PIs que serão geradas', String(R.months.length) + ' (uma por mês)']);
         $('#rTot').innerHTML = linhas.map(([a, b, c]) => `<dt>${esc(a)}</dt><dd class="${c || ''}">${esc(b)}</dd>`).join('');
-        $('#totais').innerHTML = [['Valor de tabela', T.tab], ['Desconto nominal', T.desc], ['Bonificado', T.bonif], ['Negociado', T.neg], ['Comissão agência', T.com], ['Líquido a faturar', T.liq]]
+        $('#totais').innerHTML = [['Valor de tabela', T.tab], ['Desconto nominal', T.desc], ['Bonificado', T.bonif], ...(T.mult ? [['Multiplicidade', T.mult]] : []), ['Negociado', T.neg], ['Comissão agência', T.com], ['Líquido a faturar', T.liq]]
             .map(([a, b]) => `<div><span>${a}</span><b>R$ ${brl(b)}</b></div>`).join('');
         // Peças digitais a pedir ao cliente nos tamanhos exatos da tabela (enviadas depois, na ficha da PI)
         const pc = R.pecas || [];
@@ -329,10 +351,10 @@
         const chave = [R.needGs, a && a.ok, a && a.situacao, a && a.nome, num(R.T.descPct * 100, 1), brl(R.T.bonif)].join('|');
         if (box.dataset.chave === chave) return;   // não redesenha (mantém a justificativa digitada)
         box.dataset.chave = chave;
-        if (!R.needGs) box.innerHTML = '<div class="small-muted"><i class="bi bi-check2"></i> Sem desconto, bonificação ou preço manual: não precisa de aprovação do gestor.</div>';
+        if (!R.needGs) box.innerHTML = '<div class="small-muted"><i class="bi bi-check2"></i> Desconto de até ' + num(B.descontoLivre ?? 20) + '% por linha, sem bonificação nem preço manual: não precisa de aprovação do gestor.</div>';
         else if (a && a.ok) box.innerHTML = `<div class="alert alert-success mb-0"><i class="bi bi-check-circle"></i><div>Desconto/bonificação <b>aprovados por ${esc(a.nome)}</b> em ${esc(dBR(a.data))}. Se aumentar o desconto, a bonificação ou mudar um preço manual, será preciso pedir de novo.</div></div>`;
         else box.innerHTML = `<div class="alert ${a && a.situacao === 'recusada' ? 'alert-danger' : 'alert-warning'} mb-2"><i class="bi bi-person-check"></i><div>
-            ${a && a.situacao === 'pendente' ? 'Aprovação solicitada: aguardando o gestor.' : a && a.situacao === 'recusada' ? 'O gestor recusou as condições. Revise e peça de novo.' : 'Esta PI tem desconto, bonificação ou preço manual: precisa da aprovação do gestor (RN-41).'}
+            ${a && a.situacao === 'pendente' ? 'Aprovação solicitada: aguardando o gestor.' : a && a.situacao === 'recusada' ? 'O gestor recusou as condições. Revise e peça de novo.' : `Esta PI tem desconto acima de ${num(B.descontoLivre ?? 20)}% em alguma linha, bonificação ou preço manual: precisa da aprovação do gestor (RN-41).`}
             Desconto de ${num(R.T.descPct * 100, 1)}% · bonificado R$ ${brl(R.T.bonif)}.</div></div>
             ${a && a.situacao === 'pendente' ? '' : `<div class="input-group"><input class="form-control" id="justif" placeholder="Justificativa para o gestor (opcional)" maxlength="500"><button class="btn btn-outline-primary" type="button" id="bAprov"><i class="bi bi-send"></i> Solicitar aprovação</button></div>`}`;
     }
@@ -351,7 +373,7 @@
             R = r.r;
             if (R.executivo) Object.assign(S.f, R.executivo);
             ['exec', 'mat', 'gestor', 'ccom'].forEach(k => { const el = $(`[data-f="${k}"]`); if (el) el.value = S.f[k] || ''; });
-            updateInfos(); renderResumo();
+            updateInfos(); renderResumo(); updateMult();
             if (R.splitTV !== (renderParcs.ultimo ?? null)) { renderParcs.ultimo = R.splitTV; renderParcs(); }
         } catch (e) { if (e.name !== 'AbortError') $('#rMsg').textContent = e.message; }
     }
@@ -438,11 +460,11 @@
         if (b.dataset.add) {
             const k = b.dataset.add, ms = monthsOf();
             S[k].push(k === 'ins' ? { gm: {} } : (k === 'pat' && ms.length > 1 && V() && V().tipo !== 'TV' ? { mk: CUR || ms[0].key } : (k === 'ent' ? { jur: 'Não se aplica' } : {})));
-            k === 'ent' ? renderEnt() : renderMidia(); agendar(); return;
+            k === 'ent' ? renderEnt() : k === 'mult' ? renderMult() : renderMidia(); agendar(); return;
         }
         if (b.dataset.del) {
             const [k, i] = b.dataset.del.split('|'); S[k].splice(+i, 1);
-            k === 'parc' ? renderParcs() : k === 'ent' ? renderEnt() : renderMidia(); agendar(); return;
+            k === 'parc' ? renderParcs() : k === 'ent' ? renderEnt() : k === 'mult' ? renderMult() : renderMidia(); agendar(); return;
         }
         if (b.dataset.dup) {
             const [k, i] = b.dataset.dup.split('|'); const c = JSON.parse(JSON.stringify(S[k][+i])); const ms = monthsOf();
@@ -523,7 +545,7 @@
         fillLists();
         loadFields();
         if (S.f.veic) await aposVeiculo();
-        renderEnt(); renderParcs();
+        renderEnt(); renderParcs(); renderMult();
         await calcular();
         if (B.devolucao) $('#avisoDevolucao').innerHTML = `<div class="alert alert-danger"><i class="bi bi-arrow-return-left"></i><div><b>Devolvida em ${esc(B.devolucao.em)} por ${esc(B.devolucao.por)} (${esc(B.devolucao.codigos)}):</b> ${esc(B.devolucao.descricao)}</div></div>`;
         window.addEventListener('beforeunload', e => { if (!gerada && $('#salvoEm').textContent.includes('não salvas')) { salvar(); e.preventDefault(); e.returnValue = ''; } });

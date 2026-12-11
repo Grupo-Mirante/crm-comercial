@@ -71,6 +71,7 @@ final class PiController extends Controller
                 return $d ? ['descricao' => $d['descricao'], 'em' => data_hora_br($d['devolvida_em']), 'por' => $d['por'], 'codigos' => $d['codigos']] : null;
             })((int) $rasc['pi_id']) : null,
             'hoje' => date('Y-m-d'),
+            'descontoLivre' => \App\Services\Calculo\CalculadoraPi::DESCONTO_LIVRE_PCT,
         ];
         return $this->view('pis/gerador', [
             'titulo' => $modo === 'nova' ? 'Nova PI' : ($piNum ? 'PI ' . $piNum : 'PI em montagem'),
@@ -187,7 +188,7 @@ final class PiController extends Controller
         RascunhoService::salvar($rid, $S);
         $R = PiService::previa($S, $rid);
         if (!$R['needGs']) {
-            throw new BusinessException('Esta PI não tem desconto, bonificação nem preço manual: não precisa de aprovação.');
+            throw new BusinessException('Esta PI não tem desconto acima de ' . number_format(\App\Services\Calculo\CalculadoraPi::DESCONTO_LIVRE_PCT, 0) . '%, bonificação nem preço manual: não precisa de aprovação.');
         }
         $resumo = trim(($R['V']['nome'] ?? '') . ' · ' . ($S['f']['cli_razao'] ?? 'cliente') . ' · ' . moeda($R['T']['neg']));
         [, $exec] = PiService::aplicarExecutivo($S);
@@ -217,6 +218,7 @@ final class PiController extends Controller
             'avi' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'unit' => $x['unit'], 'cmcol' => $x['cmcol'], 'pub' => $x['pub'], 'tab' => $x['tab'], 'total' => $x['total'], 'semPreco' => $x['semPreco']], $R['avi']),
             'prj' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'cota' => $x['cota'], 'q' => $x['q'], 'unit' => $x['unit'], 'tab' => $x['tab'], 'total' => $x['total'], 'disp' => $x['disp'],
                 'venc' => $x['venc'], 'excede' => $x['excede'], 'outroVeic' => $x['outroVeic'], 'semCota' => $x['semCota'], 'ate' => $x['ate']], $R['prj']),
+            'mult' => $R['mult'] ?? [],
             'T' => $R['T'], 'C' => $R['C'], 'pend' => $R['pend'], 'pecas' => $R['pecas'] ?? [], 'needGs' => $R['needGs'], 'aprovacao' => $R['aprovacao'], 'conflitos' => $R['conflitos'] ?? [], 'executivo' => $R['executivo'] ?? null,
         ];
     }

@@ -117,6 +117,13 @@ final class ExcelPiService
         $this->put($rng, $v, $o + ['size' => 8]);
     }
 
+    /** Número em texto para fórmula (ponto decimal, sem zeros sobrando). */
+    private static function numTxt(float $v): string
+    {
+        $t = rtrim(rtrim(number_format($v, 6, '.', ''), '0'), '.');
+        return $t === '' || $t === '-0' ? '0' : $t;
+    }
+
     private function band(string $t): void
     {
         $this->put("A{$this->r}:AR{$this->r}", $t, ['size' => 8, 'bold' => true, 'color' => 'FFFFFF', 'fill' => self::NAVY]);
@@ -489,19 +496,31 @@ final class ExcelPiService
             }
         }
 
+        // ------------------------------------------------ multiplicidade (quantidade × percentual sobre a mídia já com desconto)
+        $multCel = null;
+        if (!empty($R['mult'])) {
+            $pp = fn ($v) => number_format((float) $v, fmod((float) $v, 1.0) ? 1 : 0, ',', '.') . '%';
+            $this->band('MULTIPLICIDADE');
+            $mr = $this->r + 1;
+            $this->fields([['A', 'N', 'MÍDIA JÁ COM DESCONTO (BASE)', ($subs = array_values(array_filter(['ins', 'pat', 'dig', 'prj', 'avi'], fn ($k) => isset($sub[$k])))) ? ['f' => implode('+', array_map(fn ($k) => 'N(AP' . $sub[$k] . ')', $subs))] : 0, ['fmt' => self::RS, 'h' => 'right']],
+                ['O', 'AD', 'MULTIPLICIDADES (QUANTIDADE × PERCENTUAL)', implode(' + ', array_map(fn ($x) => numero($x['q']) . ' × ' . $pp($x['pct']), $R['mult'])) . ' = ' . $pp($T['multPct'] ?? 0), ['h' => 'center']],
+                ['AE', 'AR', 'VALOR DA MULTIPLICIDADE', ['f' => "A{$mr}*" . self::numTxt((float) ($T['multPct'] ?? 0) / 100)], ['fmt' => self::RS, 'h' => 'right', 'bold' => true]]]);
+            $multCel = "AE{$mr}";
+        }
+
         // ------------------------------------------------ valores
         $this->band('VALORES');
         $vr = $this->r + 1;
         $chaves = array_values(array_filter(['ins', 'pat', 'dig', 'prj', 'avi'], fn ($k) => isset($sub[$k])));
         $tabF = implode('+', array_map(fn ($x) => "N({$x})", array_merge(array_map(fn ($k) => 'AN' . $sub[$k], $chaves), ["A{$vr}"])));
-        $negF = implode('+', array_map(fn ($x) => "N({$x})", array_merge(array_map(fn ($k) => 'AP' . $sub[$k], $chaves), ["A{$vr}"])));
+        $negF = implode('+', array_map(fn ($x) => "N({$x})", array_merge(array_map(fn ($k) => 'AP' . $sub[$k], $chaves), ["A{$vr}"], $multCel ? [$multCel] : [])));
         $comPct = (float) ($T['comPct'] ?? 0);
         $comTxt = rtrim(rtrim(number_format($comPct, 6, '.', ''), '0'), '.');
         $comTxt = $comTxt === '' ? '0' : $comTxt;
         $this->fields([['A', 'B', 'PRODUÇÃO / TAXAS', self::num($T['producao'] ?? 0) ?: null, ['fmt' => self::MON, 'h' => 'right']],
             ['C', 'F', 'VALOR TOTAL DE TABELA', ['f' => $tabF], ['fmt' => self::RS, 'h' => 'right']],
             ['G', 'N', 'BONIFICADO', self::num($T['bonif'] ?? 0) ?: null, ['fmt' => self::MON, 'h' => 'right']],
-            ['O', 'V', 'DESCONTO NOMINAL', ['f' => "C{$vr}-AE{$vr}"], ['fmt' => self::MON, 'h' => 'right']],
+            ['O', 'V', 'DESCONTO NOMINAL', ['f' => "C{$vr}-AE{$vr}" . ($multCel ? "+N({$multCel})" : '')], ['fmt' => self::MON, 'h' => 'right']],
             ['W', 'AD', 'DESCONTO MÉDIO', ['f' => "IF(C{$vr}>0,O{$vr}/C{$vr},0)"], ['fmt' => self::PCT, 'h' => 'center']],
             ['AE', 'AM', 'VALOR NEGOCIADO', ['f' => $negF], ['fmt' => self::RS, 'h' => 'right', 'bold' => true, 'size' => 9]],
             ['AN', 'AO', 'COMISSÃO AGÊNCIA', ['f' => "AE{$vr}*{$comTxt}"], ['fmt' => self::MON, 'h' => 'right']],

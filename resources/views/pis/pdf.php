@@ -183,6 +183,13 @@ td, th { vertical-align: top; padding: 0; }
 <?php foreach (array_values($R['ent']) as $i => $en): ?><tr<?= $i % 2 ? ' class="zz"' : '' ?>><td><?= e($en['tipo'] ?? '') ?></td><td><?= e($en['esp'] ?? '') ?></td><td class="c"><?= e((string) ($en['qtd'] ?? '')) ?></td><td><?= e($en['area'] ?? '') ?></td><td class="c"><?= e($en['brief'] ?? '') ?></td><td class="c"><?= e($en['jur'] ?? '') ?></td></tr><?php endforeach; ?></table>
 <?php endif; ?>
 
+<?php if (!empty($R['mult'])): $pp = fn ($v) => number_format((float) $v, fmod((float) $v, 1.0) ? 1 : 0, ',', '.') . '%'; ?>
+<div class="band">MULTIPLICIDADE <span>· sobre a mídia já com desconto (R$ <?= $m($T['multBase'] ?? 0) ?>)</span></div>
+<table class="it"><tr><th style="width:20%">QUANTIDADE</th><th style="width:20%">PERCENTUAL</th><th style="width:30%">QUANTIDADE × PERCENTUAL</th><th style="width:30%">VALOR (R$)</th></tr>
+<?php foreach (array_values($R['mult']) as $i => $x): ?><tr<?= $i % 2 ? ' class="zz"' : '' ?>><td class="c"><?= numero($x['q'] ?? 0) ?></td><td class="c"><?= $pp($x['pct'] ?? 0) ?></td><td class="c"><?= $pp($x['pctTotal'] ?? 0) ?></td><td class="r b"><?= $m($x['valor'] ?? 0) ?></td></tr><?php endforeach; ?>
+<tr class="sub"><td colspan="2">TOTAL DA MULTIPLICIDADE</td><td class="c"><?= $pp($T['multPct'] ?? 0) ?></td><td class="r"><?= $m($T['mult'] ?? 0) ?></td></tr></table>
+<?php endif; ?>
+
 <!-- Valores -->
 <div class="band">VALORES<?php if (!empty($R['isTV']) && !empty($T['imp'])): ?> <span>· impacto total <?= numero($T['imp']) ?> · GRP <?= number_format((float) ($T['grp'] ?? 0), 1, ',', '.') ?> · CPM R$ <?= $m($T['cpm'] ?? 0) ?></span><?php endif; ?></div>
 <table class="grid tot"><tr>
@@ -191,7 +198,8 @@ td, th { vertical-align: top; padding: 0; }
     <td><span class="k">Bonificado</span><span class="val"><?= $m($T['bonif'] ?? 0) ?></span></td>
     <td><span class="k">Desconto nominal</span><span class="val"><?= $m($T['desc'] ?? 0) ?></span></td>
     <td><span class="k">Desconto médio</span><span class="val"><?= number_format((float) ($T['descPct'] ?? 0) * 100, 1, ',', '') ?>%</span></td>
-    <td class="hi"><span class="k">Valor negociado</span><span class="val">R$ <?= $m($T['neg'] ?? 0) ?></span></td>
+<?php if (!empty($T['mult'])): ?>    <td><span class="k">Multiplicidade</span><span class="val">+ <?= $m($T['mult']) ?></span></td>
+<?php endif; ?>    <td class="hi"><span class="k">Valor negociado</span><span class="val">R$ <?= $m($T['neg'] ?? 0) ?></span></td>
     <td><span class="k">Comissão agência</span><span class="val"><?= $m($T['com'] ?? 0) ?></span></td>
     <td class="liq"><span class="k">Valor líquido</span><span class="val">R$ <?= $m($T['liq'] ?? 0) ?></span></td>
 </tr></table>

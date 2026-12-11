@@ -300,6 +300,8 @@ a.kpi:hover { border-color: var(--gm-navy); box-shadow: 0 4px 14px rgba(31,58,95
 .gm-totais div { background: var(--gm-gray-50); border: 1px solid var(--gm-gray-200); border-radius: .5rem; padding: .5rem .7rem; }
 .gm-totais span { display: block; font-size: .72rem; color: var(--gm-gray-500); font-weight: 600; }
 .gm-totais b { font-variant-numeric: tabular-nums; color: var(--gm-navy); }
+.col-desc { min-width: 6rem; }
+.col-desc input { text-align: right; min-width: 5rem; }
 .gm-line { border: 1px solid var(--gm-gray-200); border-radius: .6rem; padding: .75rem; margin-bottom: .6rem; background: #fff; }
 .gm-line.erro { border-color: #F0A8A8; }
 .gm-line .info { font-size: .78rem; color: var(--gm-gray-500); margin-top: .35rem; display: flex; flex-wrap: wrap; gap: .25rem .9rem; }

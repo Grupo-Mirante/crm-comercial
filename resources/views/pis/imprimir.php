@@ -93,10 +93,17 @@ th { background: #1F3A5F; color: #fff; font-size: 6.5px; text-align: center; }
 <?php foreach ($R['ent'] as $en): ?><tr><td><?= e($en['tipo'] ?? '') ?></td><td><?= e($en['esp'] ?? '') ?></td><td class="c"><?= e((string) ($en['qtd'] ?? '')) ?></td><td><?= e($en['area'] ?? '') ?></td><td class="c"><?= e($en['brief'] ?? '') ?></td><td class="c"><?= e($en['jur'] ?? '') ?></td></tr><?php endforeach; ?></table>
 <?php endif; ?>
 
+<?php if (!empty($R['mult'])): $pp = fn ($v) => number_format((float) $v, fmod((float) $v, 1.0) ? 1 : 0, ',', '.') . '%'; ?>
+<div class="band">MULTIPLICIDADE · sobre a mídia já com desconto (R$ <?= $m($T['multBase'] ?? 0) ?>)</div>
+<table><tr><th>QUANTIDADE</th><th>PERCENTUAL</th><th>QUANTIDADE × PERCENTUAL</th><th>VALOR (R$)</th></tr>
+<?php foreach ($R['mult'] as $x): ?><tr><td class="c"><?= numero($x['q'] ?? 0) ?></td><td class="c"><?= $pp($x['pct'] ?? 0) ?></td><td class="c"><?= $pp($x['pctTotal'] ?? 0) ?></td><td class="r"><?= $m($x['valor'] ?? 0) ?></td></tr><?php endforeach; ?>
+<tr class="sub"><td colspan="2">TOTAL DA MULTIPLICIDADE</td><td class="c"><?= $pp($T['multPct'] ?? 0) ?></td><td class="r"><?= $m($T['mult'] ?? 0) ?></td></tr></table>
+<?php endif; ?>
+
 <div class="band">VALORES</div>
-<table><tr class="lab"><td>PRODUÇÃO / TAXAS</td><td>VALOR TOTAL DE TABELA</td><td>BONIFICADO</td><td>DESCONTO NOMINAL</td><td>DESCONTO MÉDIO</td><td>VALOR NEGOCIADO</td><td>COMISSÃO AGÊNCIA</td><td>VALOR LÍQUIDO</td></tr>
+<table><tr class="lab"><td>PRODUÇÃO / TAXAS</td><td>VALOR TOTAL DE TABELA</td><td>BONIFICADO</td><td>DESCONTO NOMINAL</td><td>DESCONTO MÉDIO</td><?= !empty($T['mult']) ? '<td>MULTIPLICIDADE</td>' : '' ?><td>VALOR NEGOCIADO</td><td>COMISSÃO AGÊNCIA</td><td>VALOR LÍQUIDO</td></tr>
 <tr><td class="r"><?= $m($T['producao'] ?? 0) ?></td><td class="r">R$ <?= $m($T['tab'] ?? 0) ?></td><td class="r"><?= $m($T['bonif'] ?? 0) ?></td><td class="r"><?= $m($T['desc'] ?? 0) ?></td><td class="c"><?= number_format((float) ($T['descPct'] ?? 0) * 100, 1, ',', '') ?>%</td>
-<td class="r"><b>R$ <?= $m($T['neg'] ?? 0) ?></b></td><td class="r"><?= $m($T['com'] ?? 0) ?></td><td class="r"><b>R$ <?= $m($T['liq'] ?? 0) ?></b></td></tr></table>
+<?php if (!empty($T['mult'])): ?><td class="r">+ <?= $m($T['mult']) ?></td><?php endif; ?><td class="r"><b>R$ <?= $m($T['neg'] ?? 0) ?></b></td><td class="r"><?= $m($T['com'] ?? 0) ?></td><td class="r"><b>R$ <?= $m($T['liq'] ?? 0) ?></b></td></tr></table>
 <?php if (!empty($R['isTV']) && !empty($T['imp'])): ?><div class="cl">Impacto total: <?= numero($T['imp']) ?> · GRP total: <?= number_format((float) $T['grp'], 1, ',', '.') ?> · CPM: R$ <?= $m($T['cpm']) ?></div><?php endif; ?>
 
 <div class="band">PAGAMENTO E OBSERVAÇÕES</div>
