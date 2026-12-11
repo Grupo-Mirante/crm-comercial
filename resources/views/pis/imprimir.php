@@ -73,7 +73,7 @@ th { background: #1F3A5F; color: #fff; font-size: 6.5px; text-align: center; }
 <table><tr><th style="width:50px">SIGLA</th><th>DESCRIÇÃO</th><th style="width:220px">DETALHE</th><th style="width:60px">COBRANÇA</th><th style="width:40px">QTD</th><th style="width:60px">UNITÁRIO</th><th style="width:66px">TABELA</th><th style="width:36px">DESC.</th><th style="width:66px">TOTAL</th></tr>
 <?php foreach ($R[$k] as $x):
     $det = match ($k) {
-        'pat' => (!empty($x['mes']) ? $x['mes'] . ' · ' : '') . $x['n'] . ' inserções',
+        'pat' => (!empty($x['mes']) ? $x['mes'] . ' · ' : '') . (!empty($x['vin']) ? 'vinheta de ' . $x['vin'] . '"' . ($x['n'] ? ' + ' . $x['n'] . ' inserções' : '') : $x['n'] . ' inserções'),
         'dig' => $x['mod'] . ' · ' . data_br($x['ini']) . ' a ' . data_br($x['fim']) . ($x['mod'] === 'Mensal' ? ' (' . implode(' + ', $x['mdet'] ?? []) . ')' : ''),
         'prj' => ($x['cota'] ?? '') . ' · venda até ' . data_br($x['ate'] ?? ''),
         default => ($x['l']['mat'] ?? '') . ' · ' . (float) ($x['l']['col'] ?? 0) . ' col × ' . (float) ($x['l']['cm'] ?? 0) . ' cm · ' . ($x['l']['datas'] ?? ''),

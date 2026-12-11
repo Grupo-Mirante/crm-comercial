@@ -117,6 +117,7 @@ class Catalogo
                 $p['r'] = [];
                 $p['p'] = [];
                 $p['e'] = null;
+                $p['v'] = [];
                 $p['g'] = [];
                 $p['i'] = [];
                 $lista[(int) $p['id']] = $p;
@@ -134,7 +135,10 @@ class Catalogo
                     match ($r['tipo']) {
                         'base_30s' => $lista[$pid]['t'][$r['codigo']] = $v,
                         'duracao' => $lista[$pid]['r'][$r['duracao_seg'] . $r['codigo']] = $v,
-                        'cota_patrocinio' => $lista[$pid]['p'][$r['codigo']] = $v,
+                        // rádio: cota única por verba (duracao_seg vazio) · TV: cota por vinheta (3", 5", 7", 10") e praça
+                        'cota_patrocinio' => $r['duracao_seg'] === null
+                            ? $lista[$pid]['p'][$r['codigo']] = $v
+                            : $lista[$pid]['v'][$r['codigo']][(int) $r['duracao_seg']] = $v,
                         default => null,
                     };
                 }
@@ -155,11 +159,21 @@ class Catalogo
             }
             $porSigla = [];
             foreach ($lista as $p) {
+                foreach ($p['v'] as &$vin) {
+                    ksort($vin);
+                }
+                unset($vin);
                 $porSigla[mb_strtoupper((string) $p['sigla'])] = $p;
             }
             $this->programas[$k] = $porSigla;
         }
         return $this->programas[$k];
+    }
+
+    /** Plano de patrocínio de TV (sigla PAT.xxx, ou só com cota por vinheta e nenhum preço de inserção). */
+    public static function soPatrocinio(array $p): bool
+    {
+        return str_starts_with(mb_strtoupper((string) $p['sigla']), 'PAT.') || (!empty($p['v']) && !$p['t'] && !$p['r']);
     }
 
     /** @return array<string,mixed>|null */
@@ -218,7 +232,8 @@ class Catalogo
         if ($isFormato) {
             $lista = array_filter($this->formatos($veiculoId, $ano), fn ($f) => ((int) $f['publicidade_legal'] === 1) === ($bloco === 'avi'));
         } else {
-            $lista = $this->programas($veiculoId, $ano);
+            // patrocínio de TV (PAT.xxx) só entra no bloco de patrocínio; na grade de inserções ficam os programas
+            $lista = array_filter($this->programas($veiculoId, $ano), fn ($p) => ($bloco === 'pat') === self::soPatrocinio($p) || ($bloco === 'pat' && ($p['e'] || $p['p'])));
         }
         if (isset($lista[$s])) {
             return $s;

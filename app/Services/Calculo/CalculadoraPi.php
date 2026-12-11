@@ -158,7 +158,7 @@ final class CalculadoraPi
             }
         }
 
-        // ------------------------------------------------------------ patrocínio de rádio (RN-26)
+        // ------------------------------------------------------------ patrocínio: rádio por esquema × cota (RN-26) · TV por cota da vinheta
         $pat = [];
         foreach (($V && $V['bloco_patrocinio'] ? $S['pat'] : []) as $li => $l) {
             if (self::txt($l['s'] ?? '') === '') {
@@ -170,7 +170,13 @@ final class CalculadoraPi
             $outras = (int) self::num($l['out'] ?? 0);
             $n = array_sum($esq) + $outras;
             $man = self::num($l['man'] ?? 0);
-            $base = $man > 0 ? $man : ($p ? ($p['p'][$tab === 'NAC' ? 'NAC' : 'LOC'] ?? null) : null);
+            // TV: cota da praça pela vinheta escolhida (3", 5", 7" ou 10"); sem escolha, a única ou a menor da lista
+            $vins = $isTV && $p ? ($p['v'][$tab] ?? []) : [];
+            $vin = (int) self::num($l['vin'] ?? 0);
+            if ($isTV && !isset($vins[$vin])) {
+                $vin = $vins ? (int) array_key_first($vins) : ($vin ?: 0);
+            }
+            $base = $man > 0 ? $man : ($p ? ($isTV ? ($vins[$vin] ?? null) : ($p['p'][$tab === 'NAC' ? 'NAC' : 'LOC'] ?? null)) : null);
             $valor = $base ? $base * $cot : null;
             $cob = self::txt($l['cob'] ?? '') ?: 'Avulsa';
             $desc = self::num($l['desc'] ?? 0);
@@ -179,7 +185,8 @@ final class CalculadoraPi
             $pat[] = ['li' => $li, 'l' => $l, 'nome' => $p ? (string) $p['nome'] : 'Sigla não cadastrada', 'mes' => ($multi && $mk) ? Calendario::mes($mk)['short'] : '',
                 'mk' => $mk, 'dias' => $p ? trim(($p['dias_exibicao'] ?? '') . ' ' . ($p['faixa_horaria'] ?? '')) : '', 'esq' => $esq, 'outras' => $outras, 'n' => $n, 'cot' => $cot,
                 'valor' => $valor, 'total' => $total, 'bonif' => (self::bon($cob) && $valor) ? $valor : 0.0, 'semPreco' => $p && $valor === null,
-                'cob' => $cob, 'desc' => $desc, 'programa_id' => $p ? (int) $p['id'] : null, 'sigla' => Catalogo::sigla($l['s'])];
+                'cob' => $cob, 'desc' => $desc, 'programa_id' => $p ? (int) $p['id'] : null, 'sigla' => Catalogo::sigla($l['s']),
+                'vin' => $isTV && $vin ? $vin : null, 'vins' => array_map(fn ($k) => (int) $k, array_keys($vins))];
         }
 
         // ------------------------------------------------------------ digital (RN-14, RN-19, RN-27 a RN-30)
@@ -384,7 +391,7 @@ final class CalculadoraPi
         $ck('—', 'Multiplicidade com quantidade e percentual', array_filter($mult, fn ($x) => !($x['q'] > 0) || !($x['pct'] > 0)) ? 'FALTA' : 'OK',
             'Cada multiplicidade precisa de quantidade e percentual (ex.: 2 × 40%).', 's7');
         $ck('D05', 'Publicidade legal com colunas e altura (cm)', array_filter($avi, fn ($x) => self::txt($x['l']['s'] ?? '') !== '' && !$x['cmcol']) ? 'FALTA' : 'OK', 'Informe colunas × cm do material.', 's5');
-        if ($multi && !$isTV && $pat) {
+        if ($multi && $pat) {
             $ck('—', 'Patrocínio com o mês de cada linha', array_filter($pat, fn ($x) => $x['mk'] === '') ? 'FALTA' : 'OK', 'Período em mais de um mês: escolha o mês de cada linha de patrocínio.', 's5');
         }
         $ck('D02', 'Período válido nos formatos digitais mensais', array_filter($dig, fn ($x) => $x['mod'] === 'Mensal' && !$x['dias']) ? 'FALTA' : 'OK', 'Informe início e fim (da campanha ou da linha).', 's5');

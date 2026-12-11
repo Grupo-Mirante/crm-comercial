@@ -469,10 +469,10 @@ final class PiService
         foreach ($R['pat'] as $x) {
             $itemId = Database::insert('pi_itens', [
                 'pi_id' => $piId, 'bloco' => 'patrocinio', 'ordem' => ++$ordem, 'programa_id' => $x['programa_id'], 'sigla' => $x['sigla'] ?: null, 'descricao' => mb_substr((string) $x['nome'], 0, 255),
-                'mes_ref' => $x['mk'] ?: null, 'cobranca' => $x['cob'], 'quantidade' => $x['cot'], 'preco_unitario' => $x['valor'] !== null ? round($x['valor'] / $x['cot'], 2) : null,
+                'mes_ref' => $x['mk'] ?: null, 'duracao_seg' => $x['vin'] ?? null, 'cobranca' => $x['cob'], 'quantidade' => $x['cot'], 'preco_unitario' => $x['valor'] !== null ? round($x['valor'] / $x['cot'], 2) : null,
                 'preco_manual' => (float) ($x['l']['man'] ?? 0) > 0 ? 1 : 0, 'desconto_pct' => round((float) $x['desc'], 2), 'valor_tabela' => round((float) ($x['valor'] ?? 0), 2),
                 'valor_total' => round($x['total'], 2), 'valor_bonificado' => round($x['bonif'], 2), 'observacao' => mb_substr(trim((string) ($x['l']['obs'] ?? '')), 0, 255) ?: null,
-                'detalhes' => json_encode(['dias' => $x['dias'], 'insercoes' => $x['n']], JSON_UNESCAPED_UNICODE),
+                'detalhes' => json_encode(array_filter(['dias' => $x['dias'], 'insercoes' => $x['n'], 'vinheta_seg' => $x['vin'] ?? null], fn ($v) => $v !== null), JSON_UNESCAPED_UNICODE),
             ]);
             [$a, $b, $c, $d, $e, $g] = $x['esq'];
             Database::insert('pi_patrocinios', ['pi_item_id' => $itemId, 'ins_30' => $a, 'ins_60' => $b, 'vinheta' => $c, 'flash' => $d, 'testemunhal' => $e, 'entrevista' => $g, 'outras' => $x['outras']]);
