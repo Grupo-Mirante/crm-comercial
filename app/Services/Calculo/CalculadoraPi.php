@@ -22,6 +22,9 @@ final class CalculadoraPi
 {
     public const BLOQUEIAM = ['P02', 'P03', 'P04'];
 
+    /** Desconto (%) por linha que qualquer empresa concede sem aprovação do gestor. Acima disso, vale a RN-41. */
+    public const DESCONTO_LIVRE_PCT = 20.0;
+
     public function __construct(private readonly ContextoCalculo $ctx)
     {
     }
@@ -303,10 +306,26 @@ final class CalculadoraPi
         $T['prjTotal'] = $sum($prj, 'total');
         $T['producao'] = $prod;
         $T['tab'] = $T['insBruto'] + $T['patTab'] + $T['digTab'] + $T['aviTab'] + $T['prjTab'] + $prod;
-        $T['neg'] = $T['insTotal'] + $T['patTotal'] + $T['digTotal'] + $T['aviTotal'] + $T['prjTotal'] + $prod;
+        $midiaNeg = $T['insTotal'] + $T['patTotal'] + $T['digTotal'] + $T['aviTotal'] + $T['prjTotal'];
+        $T['neg'] = $midiaNeg + $prod;
         $T['bonif'] = $sum($ins, 'bonif') + $sum($pat, 'bonif') + $sum($dig, 'bonif') + $sum($prj, 'bonif');
         $T['desc'] = $T['tab'] - $T['neg'];
         $T['descPct'] = $T['tab'] > 0 ? $T['desc'] / $T['tab'] : 0.0;
+        // Multiplicidade: cada linha soma quantidade × percentual sobre a mídia negociada (já com desconto, sem produção).
+        // Fica fora do desconto (não muda valor de tabela nem desconto %) e entra no negociado, na comissão e no líquido.
+        $mult = [];
+        foreach ($S['mult'] as $li => $l) {
+            $q = self::num($l['q'] ?? 0);
+            $pctM = self::num($l['pct'] ?? 0);
+            if ($q <= 0 && $pctM <= 0) {
+                continue;
+            }
+            $mult[] = ['li' => $li, 'q' => $q, 'pct' => $pctM, 'pctTotal' => $q * $pctM, 'valor' => $midiaNeg * $q * $pctM / 100];
+        }
+        $T['multBase'] = $midiaNeg;
+        $T['multPct'] = $sum($mult, 'pctTotal');
+        $T['mult'] = $sum($mult, 'valor');
+        $T['neg'] += $T['mult'];
         $T['comPct'] = ($f['venda'] ?? '') === 'Agência' ? self::num($f['ag_com'] ?? 0) / 100 : 0.0;
         $T['com'] = $T['neg'] * $T['comPct'];
         $T['liq'] = $T['neg'] - $T['com'];
@@ -362,6 +381,8 @@ final class CalculadoraPi
         $ck('D05', 'Preço encontrado para todas as linhas', array_filter([...$lines, ...$pat, ...$dig, ...$avi], fn ($x) => !empty($x['semPreco'])) ? 'FALTA' : 'OK',
             'Sem preço na tabela (ou "sob consulta"): informe o preço manual aprovado pelo gestor.', 's5');
         $ck('D05', 'Impressões informadas nos formatos vendidos por CPM', array_filter($dig, fn ($x) => $x['cpmSemEnt']) ? 'FALTA' : 'OK', 'Formato CPM: informe a entrega em impressões.', 's5');
+        $ck('—', 'Multiplicidade com quantidade e percentual', array_filter($mult, fn ($x) => !($x['q'] > 0) || !($x['pct'] > 0)) ? 'FALTA' : 'OK',
+            'Cada multiplicidade precisa de quantidade e percentual (ex.: 2 × 40%).', 's7');
         $ck('D05', 'Publicidade legal com colunas e altura (cm)', array_filter($avi, fn ($x) => self::txt($x['l']['s'] ?? '') !== '' && !$x['cmcol']) ? 'FALTA' : 'OK', 'Informe colunas × cm do material.', 's5');
         if ($multi && !$isTV && $pat) {
             $ck('—', 'Patrocínio com o mês de cada linha', array_filter($pat, fn ($x) => $x['mk'] === '') ? 'FALTA' : 'OK', 'Período em mais de um mês: escolha o mês de cada linha de patrocínio.', 's5');
@@ -375,7 +396,7 @@ final class CalculadoraPi
         }
         $projBlock = (bool) array_filter($prj, fn ($x) => $x['venc'] || $x['excede'] || $x['outroVeic']);
 
-        // RN-41: desconto, bonificação ou preço manual exigem aprovação do gestor
+        // RN-41: bonificação, preço manual ou desconto acima do livre (DESCONTO_LIVRE_PCT, por linha) exigem aprovação do gestor
         $manuais = [];
         foreach (['ins' => $S['ins'], 'pat' => $S['pat'], 'dig' => $S['dig'], 'avi' => $S['avi']] as $b => $ls) {
             foreach ($ls as $i => $l) {
@@ -384,7 +405,9 @@ final class CalculadoraPi
                 }
             }
         }
-        $needGs = $T['desc'] > 0.005 || (bool) $manuais;
+        $descLinhas = array_map(fn ($x) => (float) $x['desc'], [...$ins, ...$pat, ...$dig, ...$avi, ...$prj]);
+        $T['descMaxPct'] = $descLinhas ? max($descLinhas) : 0.0;
+        $needGs = $T['descMaxPct'] > self::DESCONTO_LIVRE_PCT + 1e-9 || $T['bonif'] > 0.005 || (bool) $manuais;
         $aprov = null;
         if ($needGs && $this->ctx->aprovacao) {
             $aprov = ($this->ctx->aprovacao)($T, $manuais);
@@ -411,7 +434,7 @@ final class CalculadoraPi
         return [
             'pecas' => $pecas,
             'V' => $V ? self::resumoVeiculo($V) : null, 'isTV' => $isTV, 'tab' => $tab, 'ano' => $ano, 'months' => $months, 'multi' => $multi, 'splitTV' => $splitTV,
-            'ins' => $ins, 'lines' => $lines, 'pat' => $pat, 'dig' => $dig, 'avi' => $avi, 'prj' => $prj, 'projBlock' => $projBlock,
+            'ins' => $ins, 'lines' => $lines, 'pat' => $pat, 'dig' => $dig, 'avi' => $avi, 'prj' => $prj, 'mult' => $mult, 'projBlock' => $projBlock,
             'T' => $T, 'C' => $C, 'pend' => $pend, 'parcs' => $parcs, 'ent' => $ent, 'needGs' => $needGs, 'manuais' => $manuais, 'aprovacao' => $aprov,
         ];
     }
@@ -424,7 +447,7 @@ final class CalculadoraPi
     public static function normalizar(array $S): array
     {
         $S['f'] = is_array($S['f'] ?? null) ? $S['f'] : [];
-        foreach (['ins', 'pat', 'dig', 'avi', 'prj', 'ent', 'parc'] as $k) {
+        foreach (['ins', 'pat', 'dig', 'avi', 'prj', 'ent', 'parc', 'mult'] as $k) {
             $S[$k] = is_array($S[$k] ?? null) ? array_values(array_filter($S[$k], 'is_array')) : [];
         }
         foreach ($S['ins'] as &$l) {

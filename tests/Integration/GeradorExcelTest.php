@@ -211,7 +211,7 @@ final class GeradorExcelTest extends TestCase
         $this->entrar('teste.diretor');
         $S = $this->estado('FM');
         $S['f']['executivo_id'] = self::$u['teste.exec'];
-        $S['ins'][0]['desc'] = 10;
+        $S['ins'][0]['desc'] = 25; // acima dos 20% livres
         $rid = $this->j($this->req('POST', '/api/rascunhos', ['estado' => $S]))['id'];
         $a = $this->j($this->req('POST', '/api/pis/aprovacao', ['estado' => $S, 'rascunho' => $rid, 'justificativa' => 'Cliente novo']));
         self::assertTrue($a['ok']);

@@ -200,8 +200,8 @@ final class ProjetosReservasAprovacoesTest extends TestCase
     {
         $this->como('teste.exec');
         $S = $this->estadoBase('FM');
-        $S['ins'] = [['s' => 'ACOREC', 'dur' => 30, 'desc' => 10, 'gm' => ['2026-12' => ['1' => 10]]]];
-        $S = $this->fecharParcela($S, 689.85);
+        $S['ins'] = [['s' => 'ACOREC', 'dur' => 30, 'desc' => 25, 'gm' => ['2026-12' => ['1' => 10]]]];
+        $S = $this->fecharParcela($S, 766.5 * 0.75);
         $rasc = (int) Database::insert('pi_rascunhos', ['usuario_id' => self::$u['teste.exec'], 'estado' => json_encode($S)]);
         $R = PiService::previa($S, $rasc);
         self::assertSame('FALTA', $this->pendencias($R['C'])['D06 Desconto, bonificação ou preço manual aprovados pelo gestor']);
@@ -222,7 +222,7 @@ final class ProjetosReservasAprovacoesTest extends TestCase
         self::assertArrayNotHasKey('D06 Desconto, bonificação ou preço manual aprovados pelo gestor', $this->pendencias($R['C']));
         // aumentar o desconto depois da aprovação volta a pendência
         $S2 = $S;
-        $S2['ins'][0]['desc'] = 15;
+        $S2['ins'][0]['desc'] = 30;
         $R2 = PiService::previa($S2, $rasc);
         self::assertSame('FALTA', $this->pendencias($R2['C'])['D06 Desconto, bonificação ou preço manual aprovados pelo gestor']);
         // gerada: nome e data do aprovador vão para a PI
@@ -238,7 +238,7 @@ final class ProjetosReservasAprovacoesTest extends TestCase
         Configuracao::definir('alcada_gestor_desconto_pct', '10');
         $this->como('teste.exec');
         $S = $this->estadoBase('FM');
-        $S['ins'] = [['s' => 'ACOREC', 'dur' => 30, 'desc' => 20, 'gm' => ['2026-12' => ['1' => 10]]]];
+        $S['ins'] = [['s' => 'ACOREC', 'dur' => 30, 'desc' => 25, 'gm' => ['2026-12' => ['1' => 10]]]];
         $rasc = (int) Database::insert('pi_rascunhos', ['usuario_id' => self::$u['teste.exec'], 'estado' => json_encode($S)]);
         $R = PiService::previa($S, $rasc);
         $apr = AprovacaoService::solicitar($rasc, null, $R['T'], $R['manuais'], '', 'teste');

@@ -188,6 +188,56 @@ final class CalculadoraPrecosTest extends TestCase
         self::assertEqualsWithDelta(789.85 * 0.8, $T['liq'], 0.0001, 'líquido = negociado − comissão');
     }
 
+    public function testDescontoAte20PorCentoNaoPrecisaDeAprovacao(): void
+    {
+        $S = $this->estadoBase('FM');
+        $S['ins'] = [['s' => 'ACOREC', 'dur' => 30, 'desc' => 20, 'gm' => ['2026-12' => ['1' => 10]]]];
+        $S = $this->fecharParcela($S, 766.5 * 0.8);
+        $R = $this->calc($S);
+        self::assertFalse($R['needGs'], 'desconto de até 20% é livre em qualquer empresa');
+        self::assertSame('OK', array_column($R['C'], 'st', 'code')['D06']);
+        self::assertSame(0, $R['pend']);
+        $S['ins'][0]['desc'] = 20.5;
+        self::assertTrue($this->calc($S)['needGs'], 'acima de 20% continua exigindo aprovação');
+        // a regra vale por linha: uma linha acima de 20% exige aprovação mesmo com a média abaixo
+        $S['ins'] = [['s' => 'ACOREC', 'dur' => 30, 'desc' => 5, 'gm' => ['2026-12' => ['1' => 10]]], ['s' => 'ACOREC', 'dur' => 30, 'desc' => 30, 'gm' => ['2026-12' => ['2' => 1]]]];
+        $R = $this->calc($S);
+        self::assertLessThan(0.2, $R['T']['descPct']);
+        self::assertTrue($R['needGs']);
+        // bonificação continua exigindo aprovação, mesmo sem desconto
+        $S['ins'] = [['s' => 'ACOREC', 'dur' => 30, 'cob' => 'Bonificado', 'gm' => ['2026-12' => ['1' => 1]]]];
+        self::assertTrue($this->calc($S)['needGs']);
+    }
+
+    public function testMultiplicidadeSomaQuantidadeVezesPercentual(): void
+    {
+        $S = $this->estadoBase('FM', ['venda' => 'Agência', 'ag_nome' => 'Agência Teste', 'ag_cnpj' => '11.444.777/0001-61', 'ag_com' => '20', 'ag_carta' => 'CC-1', 'producao' => '100']);
+        $S['ins'] = [['s' => 'ACOREC', 'dur' => 30, 'desc' => 10, 'gm' => ['2026-12' => ['1' => 10]]]];
+        // sem multiplicidade: nada muda
+        $R0 = $this->calc($S);
+        self::assertSame([], $R0['mult']);
+        self::assertEqualsWithDelta(0.0, $R0['T']['mult'], 0.0001);
+        // 2 × 40% = 80% sobre a mídia já com desconto (689,85), sem a produção
+        $S['mult'] = [['q' => '2', 'pct' => '40']];
+        $T = $this->calc($S)['T'];
+        self::assertEqualsWithDelta(689.85, $T['multBase'], 0.0001);
+        self::assertEqualsWithDelta(80.0, $T['multPct'], 0.0001);
+        self::assertEqualsWithDelta(689.85 * 0.8, $T['mult'], 0.0001);
+        self::assertEqualsWithDelta(689.85 * 1.8 + 100, $T['neg'], 0.0001, 'negociado = mídia + multiplicidade + produção');
+        self::assertEqualsWithDelta(76.65, $T['desc'], 0.0001, 'a multiplicidade não mexe no desconto');
+        self::assertEqualsWithDelta($T['neg'] * 0.8, $T['liq'], 0.0001, 'comissão e líquido incluem a multiplicidade');
+        // várias linhas, sem limite: 2 × 40% + 3 × 10% + 1 × 5% = 115%
+        $S['mult'] = [['q' => 2, 'pct' => 40], ['q' => 3, 'pct' => 10], ['q' => 1, 'pct' => 5]];
+        $R = $this->calc($S);
+        self::assertCount(3, $R['mult']);
+        self::assertEqualsWithDelta(115.0, $R['T']['multPct'], 0.0001);
+        self::assertEqualsWithDelta(689.85 * 1.15, $R['T']['mult'], 0.0001);
+        self::assertArrayNotHasKey('— Multiplicidade com quantidade e percentual', $this->pendencias($R['C']));
+        // linha incompleta vira pendência
+        $S['mult'] = [['q' => 2, 'pct' => '']];
+        self::assertSame('FALTA', $this->pendencias($this->calc($S)['C'])['— Multiplicidade com quantidade e percentual']);
+    }
+
     public function testRn43ParcelasCentavosNaUltima(): void
     {
         $p = ParcelamentoService::gerar(1000.00, 3, '2026-12-31');

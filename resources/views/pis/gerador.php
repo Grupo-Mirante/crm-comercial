@@ -124,6 +124,10 @@ $modoTxt = ['nova' => '', 'edicao' => 'Alterando a PI ' . ($b['piNumero'] ?? '')
                     <div class="col-md-4"><?= $lab('forma', 'Forma de pagamento', true) . $sel('Forma de pagamento', 'forma', true) ?></div>
                     <div class="col-md-3"><?= $lab('producao', 'Produção / taxas (R$)') . $inp('producao', 'number', ' min="0" step="0.01"') ?></div>
                 </div>
+                    <h3 class="mb-1">Multiplicidade</h3>
+                    <p class="small-muted mb-2">Opcional. Cada linha soma quantidade × percentual sobre a mídia já com desconto (ex.: 2 × 40% = 80% a mais). Inclua quantas o cliente quiser.</p>
+                    <div id="mults"></div>
+                    <button class="btn btn-light btn-sm mb-3" type="button" data-add="mult"><i class="bi bi-plus"></i> Multiplicidade</button>
                     <div class="gm-totais mb-3" id="totais"></div>
                     <h3 class="mb-2">Parcelas</h3>
                     <div id="parcs"></div>
