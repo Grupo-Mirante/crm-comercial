@@ -334,7 +334,7 @@ final class ExcelPiService
                 $r = $this->r;
                 $bonif = in_array($x['cob'] ?? 'Avulsa', ['Bonificado', 'Reaplicação'], true);
                 $this->val("A{$r}", $x['sigla'] ?? '', ['bold' => true]);
-                $this->val("B{$r}", ($x['nome'] ?? '') . (!empty($x['mes']) ? ' · ' . $x['mes'] : ''), ['shrink' => true, 'wrap' => false]);
+                $this->val("B{$r}", ($x['nome'] ?? '') . (!empty($x['vin']) ? ' · vinheta ' . $x['vin'] . '"' : '') . (!empty($x['mes']) ? ' · ' . $x['mes'] : ''), ['shrink' => true, 'wrap' => false]);
                 $this->val("C{$r}", $x['dias'] ?? '', ['size' => 6.5, 'shrink' => true, 'wrap' => false]);
                 $this->val("D{$r}", $x['cot'], ['h' => 'center']);
                 $this->val("E{$r}:F{$r}", $x['cob'] ?? 'Avulsa', ['size' => 6.5, 'h' => 'center']);

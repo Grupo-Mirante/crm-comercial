@@ -13,6 +13,7 @@ use App\Services\Configuracao;
  * RN-20 — a parcela de cada PI mensal vence na data informada para aquele mês; sem data,
  *         no último dia útil do mês seguinte ao de veiculação.
  * RN-38 — a cota de projeto especial vai só na PI do primeiro mês.
+ * Patrocínio de TV: cada linha vai na PI do mês escolhido na linha.
  * Ajuste registrado (pendência A-01): produção/taxas e entregas especiais também ficam só na PI do
  * primeiro mês, para não serem cobradas/executadas uma vez por mês (no Gerador original eram repetidas).
  */
@@ -60,6 +61,8 @@ final class DivisaoMensalTv
                 }
             }
             $s['ins'] = $ins;
+            // patrocínio de TV: cada linha vai na PI do mês escolhido (sem mês, na do primeiro mês)
+            $s['pat'] = array_values(array_filter($s['pat'], fn ($l) => trim((string) ($l['mk'] ?? '')) === $M['key'] || (trim((string) ($l['mk'] ?? '')) === '' && $k === 0)));
             if ($k > 0) {
                 $s['prj'] = [];
                 $s['ent'] = [];

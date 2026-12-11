@@ -163,7 +163,7 @@ td, th { vertical-align: top; padding: 0; }
 <table class="it"><tr><th style="width:7%">SIGLA</th><th style="width:24%">DESCRIÇÃO</th><th style="width:27%">DETALHE</th><th style="width:7%">COBRANÇA</th><th style="width:7%">QTD</th><th style="width:7.5%">UNITÁRIO</th><th style="width:8%">TABELA</th><th style="width:4.5%">DESC.</th><th style="width:8%">TOTAL</th></tr>
 <?php foreach (array_values($R[$k]) as $i => $x):
     $det = match ($k) {
-        'pat' => (!empty($x['mes']) ? $x['mes'] . ' · ' : '') . ($x['n'] ?? 0) . ' inserções',
+        'pat' => (!empty($x['mes']) ? $x['mes'] . ' · ' : '') . (!empty($x['vin']) ? 'vinheta de ' . $x['vin'] . '"' . (($x['n'] ?? 0) ? ' + ' . $x['n'] . ' inserções' : '') : ($x['n'] ?? 0) . ' inserções'),
         'dig' => ($x['mod'] ?? '') . ' · ' . data_br($x['ini'] ?? '') . ' a ' . data_br($x['fim'] ?? '') . (($x['mod'] ?? '') === 'Mensal' ? ' (' . implode(' + ', $x['mdet'] ?? []) . ')' : ''),
         'prj' => ($x['cota'] ?? '') . ' · venda até ' . data_br($x['ate'] ?? ''),
         default => ($x['l']['mat'] ?? '') . ' · ' . (float) ($x['l']['col'] ?? 0) . ' col × ' . (float) ($x['l']['cm'] ?? 0) . ' cm · ' . ($x['l']['datas'] ?? ''),

@@ -49,6 +49,7 @@ final class GeradorExcelTest extends TestCase
         switch ($prefixo) {
             case 'TV':
                 $S['ins'] = [['s' => 'HORA', 'dur' => 30, 'gm' => ['2026-12' => ['1' => 1, '2' => 1]]]];
+                $S['pat'] = [['s' => 'PAT.BPRA', 'vin' => 5, 'cot' => 1]];
                 break;
             case 'FM':
                 $S['pat'] = [['s' => 'ACOREC', 'cot' => 1]];
@@ -122,6 +123,11 @@ final class GeradorExcelTest extends TestCase
             $imp = $this->req('GET', '/pis/' . $pi['id'] . '/imprimir');
             self::assertSame(200, $imp->status());
             self::assertStringContainsString('size: A4 landscape', $imp->body());
+            if ($pf === 'TV') {
+                self::assertStringContainsString('vinheta de 5&quot;', $imp->body(), 'patrocínio de TV mostra a vinheta');
+                self::assertSame(5, (int) Database::value("SELECT duracao_seg FROM pi_itens WHERE pi_id = ? AND bloco = 'patrocinio'", [$pi['id']]));
+                self::assertSame('14537.00', (string) Database::value("SELECT valor_tabela FROM pi_itens WHERE pi_id = ? AND bloco = 'patrocinio'", [$pi['id']]));
+            }
             $dl = $this->req('GET', '/pis/' . $pi['id'] . '/excel');
             self::assertSame(200, $dl->status());
             self::assertStringContainsString($nome, $dl->headers()['Content-Disposition']);

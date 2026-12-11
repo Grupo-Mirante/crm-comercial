@@ -19,12 +19,20 @@ $v = fn ($x) => $x === null || $x === '' ? '' : Form::moeda($x);
             <?php endforeach; ?></tbody>
         <?php elseif ($tipo === 'TV'): ?>
             <thead><tr><th>Sigla</th><th>Programa</th><th>Dias · faixa</th><th style="width:150px" class="num">30" (R$)</th><th style="width:120px" class="num">GRP</th><th style="width:130px" class="num">Impactos</th></tr></thead>
-            <tbody><?php foreach ($linhas as $p): ?>
+            <tbody><?php foreach (array_filter($linhas, fn ($p) => !str_starts_with((string) $p['sigla'], 'PAT.')) as $p): ?>
                 <tr data-busca="<?= e(normaliza($p['sigla'] . ' ' . $p['nome'])) ?>"><td><code><?= e($p['sigla']) ?></code></td><td class="small"><?= e($p['nome']) ?></td><td class="small"><?= e(trim($p['dias_exibicao'] . ' ' . $p['faixa_horaria'])) ?></td>
                     <td><input class="form-control form-control-sm text-end" name="preco[p<?= (int) $p['id'] ?>|base_30s|0]" value="<?= e($v($p['precos']['base_30s:0'] ?? null)) ?>" data-mask="moeda" inputmode="decimal"></td>
                     <td><input class="form-control form-control-sm text-end" name="aud[<?= (int) $p['id'] ?>][grp]" value="<?= e($p['aud'] ? rtrim(rtrim(number_format((float) $p['aud']['grp'], 5, ',', ''), '0'), ',') : '') ?>" inputmode="decimal"></td>
                     <td><input class="form-control form-control-sm text-end" name="aud[<?= (int) $p['id'] ?>][impactos]" value="<?= e($p['aud'] ? (string) $p['aud']['impactos'] : '') ?>" data-mask="inteiro"></td></tr>
             <?php endforeach; ?></tbody>
+            <?php $pats = array_filter($linhas, fn ($p) => str_starts_with((string) $p['sigla'], 'PAT.')); if ($pats): ?>
+            <thead><tr><th colspan="6" class="pt-4">Patrocínio de programas · cota por vinheta (valor da lista de patrocínios da praça)</th></tr>
+                <tr><th>Sigla</th><th>Plano</th><th>Dias · faixa</th><th colspan="3"><div class="d-flex gap-2"><?php foreach ([3, 5, 7, 10] as $d): ?><span class="num flex-fill text-end"><?= $d ?>"</span><?php endforeach; ?></div></th></tr></thead>
+            <tbody><?php foreach ($pats as $p): ?>
+                <tr data-busca="<?= e(normaliza($p['sigla'] . ' ' . $p['nome'])) ?>"><td><code><?= e($p['sigla']) ?></code></td><td class="small"><?= e($p['nome']) ?></td><td class="small"><?= e(trim($p['dias_exibicao'] . ' ' . $p['faixa_horaria'])) ?></td>
+                    <td colspan="3"><div class="d-flex gap-2"><?php foreach ([3, 5, 7, 10] as $d): ?><input class="form-control form-control-sm text-end" name="preco[p<?= (int) $p['id'] ?>|cota_patrocinio|<?= $d ?>]" value="<?= e($v($p['precos']['cota_patrocinio:' . $d] ?? null)) ?>" data-mask="moeda" inputmode="decimal" aria-label="<?= e($p['sigla']) ?> vinheta de <?= $d ?> segundos"><?php endforeach; ?></div></td></tr>
+            <?php endforeach; ?></tbody>
+            <?php endif; ?>
         <?php else: ?>
             <thead><tr><th>Sigla</th><th>Programa</th><?php foreach ($duracoes as $d): ?><th class="num" style="width:110px"><?= (int) $d ?>"</th><?php endforeach; ?><th class="num" style="width:130px">Cota patrocínio</th></tr></thead>
             <tbody><?php foreach ($linhas as $p): ?>

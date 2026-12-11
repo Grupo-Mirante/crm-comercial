@@ -97,7 +97,7 @@ final class InstaladorTest extends TestCase
         foreach (['clientes', 'agencias', 'pis', 'projetos_especiais', 'reservas', 'pi_rascunhos'] as $t) {
             self::assertSame(0, (int) $q("SELECT COUNT(*) FROM {$t}"), "produção começa sem dados fictícios em {$t}");
         }
-        self::assertSame(1034 + 48, (int) $q('SELECT COUNT(*) FROM precos_midia'), 'tabela de preços 2026 do Gerador + 8 especiais de dezembro × 6 praças');
+        self::assertSame(1034 + 48 + 226, (int) $q('SELECT COUNT(*) FROM precos_midia'), 'tabela 2026 do Gerador + 8 especiais de dezembro × 6 praças + 226 cotas de patrocínio de TV');
         self::assertSame(7, (int) $q('SELECT COUNT(*) FROM perfis'));
         self::assertSame(2, (int) $q("SELECT COUNT(*) FROM logs_auditoria WHERE acao IN ('usuario_criado','sistema_instalado')"));
 

@@ -49,7 +49,8 @@
     const fmtD = (s, legal) => CAT && up(s) ? CAT.formatos.find(f => f.s === up(s) && f.legal === legal) || null : null;
     function resolveSig(bloco, raw) {
         const s = up(raw);
-        const lista = bloco === 'dig' ? CAT.formatos.filter(f => !f.legal) : bloco === 'avi' ? CAT.formatos.filter(f => f.legal) : CAT.programas;
+        const lista = bloco === 'dig' ? CAT.formatos.filter(f => !f.legal) : bloco === 'avi' ? CAT.formatos.filter(f => f.legal)
+            : CAT.programas.filter(p => bloco === 'pat' ? (p.patTv || p.pat || Object.keys(p.cota || {}).length) : !p.patTv);
         if (lista.some(x => x.s === s)) return s;
         const n = norm(raw);
         const hit = lista.find(x => norm(x.n) === n) || (n.length >= 4 ? (h => h.length === 1 ? h[0] : null)(lista.filter(x => norm(x.n).includes(n))) : null);
@@ -110,7 +111,10 @@
             ? `<div class="alert alert-info mb-0"><i class="bi bi-calendar3"></i><div>Período em ${months.length} meses: a TV gera <b>${months.length} PIs</b>, uma por mês (${months.map(x => esc(x.short) + ': dias ' + monthRange(x)).join(' · ')}), cada uma com sua grade, número e parcela (RN-17).</div></div>`
             : (+v.ins || +v.pat ? `<div class="alert alert-info mb-0"><i class="bi bi-calendar3"></i><div>Período em ${months.length} meses: sai <b>uma PI</b>. Na grade, troque o mês pelas abas; no patrocínio, escolha o mês de cada linha (RN-18).</div></div>`
                 : `<div class="alert alert-info mb-0"><i class="bi bi-calendar3"></i><div>Período corrido em uma PI: o valor mensal é proporcional aos dias de cada mês (RN-19, RN-27).</div></div>`));
-        let h = `<datalist id="dlP">${CAT.programas.map(p => `<option value="${esc(p.s + ' — ' + p.n)}">${esc([p.d, p.f].filter(Boolean).join(' '))}</option>`).join('')}</datalist>`;
+        // dlP: programas da grade · dlPat: planos de patrocínio de TV (PAT.xxx) com as vinhetas e cotas da praça escolhida
+        let h = `<datalist id="dlP">${CAT.programas.filter(p => !p.patTv).map(p => `<option value="${esc(p.s + ' — ' + p.n)}">${esc([p.d, p.f].filter(Boolean).join(' '))}</option>`).join('')}</datalist>`;
+        const vinsDe = p => (p && p.vin && p.vin[S.f.tab]) || {};
+        h += `<datalist id="dlPat">${CAT.programas.filter(p => p.patTv).map(p => { const vs = vinsDe(p); return `<option value="${esc(p.s + ' — ' + p.n)}">${esc(Object.keys(vs).length ? Object.keys(vs).map(k => k + '" R$ ' + brl(vs[k])).join(' · ') : 'sem preço nesta praça')}</option>`; }).join('')}</datalist>`;
         h += `<datalist id="dlD">${CAT.formatos.filter(f => !f.legal).map(f => `<option value="${esc(f.s + ' — ' + f.n)}">${esc(f.mod + (f.p != null ? ' · R$ ' + brl(f.p) : ' · sob consulta'))}</option>`).join('')}</datalist>`;
         h += `<datalist id="dlA">${CAT.formatos.filter(f => f.legal).map(f => `<option value="${esc(f.s + ' — ' + f.n)}">${esc('R$ ' + brl(f.p) + ' por cm/col')}</option>`).join('')}</datalist>`;
         const DURS = CAT.duracoes, COB = B.listas['Tipo de cobrança (rádio / TV)'] || [], COBD = B.listas['Cobrança (digital)'] || [];
@@ -148,17 +152,20 @@
             h += `<button class="btn btn-light btn-sm mb-2" type="button" data-add="ins"><i class="bi bi-plus"></i> Programa</button>`;
         }
         if (+v.pat) {
-            h += `<div class="gm-sub">Compra de patrocínios <small>esquema de inserções e valor da cota (${S.f.tab === 'NAC' ? 'nacional' : 'local'}) vêm da tabela · RN-26</small></div>`;
+            h += isTV
+                ? `<div class="gm-sub">Patrocínio de programas <small>cota da lista de patrocínios da praça ${esc(S.f.tab || '?')}, pela vinheta escolhida · valor = cota × nº de cotas</small></div>`
+                : `<div class="gm-sub">Compra de patrocínios <small>esquema de inserções e valor da cota (${S.f.tab === 'NAC' ? 'nacional' : 'local'}) vêm da tabela · RN-26</small></div>`;
             S.pat.forEach((l, i) => {
-                const p = prog(l.s);
+                const p = prog(l.s), vs = vinsDe(p), vk = Object.keys(vs);
                 h += `<div class="gm-line" id="lp${i}"><div class="row g-2 align-items-end">
-                    ${fld('col-md-4', 'Patrocínio (sigla — nome)', sigInput('pat', i, l, 'dlP', p))}
+                    ${fld('col-md-4', isTV ? 'Patrocínio (PAT.sigla — programa)' : 'Patrocínio (sigla — nome)', sigInput('pat', i, l, isTV ? 'dlPat' : 'dlP', p))}
+                    ${isTV ? fld('col-6 col-md-2', 'Vinheta', vk.length ? `<select class="form-select form-select-sm" data-l="pat|${i}|vin">${opts(vk, String(l.vin && vs[l.vin] != null ? l.vin : vk[0]), vk.map(k => k + '" · R$ ' + brl(vs[k])))}</select>` : '<div class="form-control form-control-sm text-muted">sem preço nesta praça</div>') : ''}
                     ${multi ? fld('col-6 col-md-2', 'Mês', `<select class="form-select form-select-sm" data-l="pat|${i}|mk">${opts(months.map(x => x.key), l.mk, months.map(x => x.short))}</select>`) : ''}
                     ${fld('col-3 col-md-1', 'Cotas', inp('pat', i, 'cot', l.cot, 'type="number" min="1" placeholder="1"'))}
                     ${fld('col-5 col-md-2', 'Cobrança', `<select class="form-select form-select-sm" data-l="pat|${i}|cob">${opts(COB, l.cob || 'Avulsa')}</select>`)}
                     ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('pat', i, 'desc', l.desc, 'type="number" min="0" max="100" step="0.5"'))}
                     ${fld('col-6 col-md-2', 'Preço manual', inp('pat', i, 'man', l.man, 'type="number" min="0" step="0.01" placeholder="tabela"'))}
-                    ${fld('col-4 col-md-1', 'Outras ins.', inp('pat', i, 'out', l.out, 'type="number" min="0"'))}
+                    ${isTV ? '' : fld('col-4 col-md-1', 'Outras ins.', inp('pat', i, 'out', l.out, 'type="number" min="0"'))}
                     ${fld('col-md-6', 'Observação', inp('pat', i, 'obs', l.obs))}
                     <div class="col-auto d-flex align-items-end gap-1"><button class="btn btn-light btn-sm" type="button" data-dup="pat|${i}" title="Duplicar para o mês seguinte"><i class="bi bi-copy"></i></button></div>${delBtn('pat', i)}</div>
                     <div class="info" id="pi${i}"></div></div>`;
@@ -287,7 +294,9 @@
                 (x.noAir || []).length ? `<span class="bad">dia sem exibição: ${esc(x.noAir.join(', '))}</span>` : ''].join('');
         });
         (R.pat || []).forEach(x => { const el = $('#pi' + x.li); if (!el) return;
-            el.innerHTML = x.nome === 'Sigla não cadastrada' ? '<span class="bad">sigla não cadastrada</span>' : `<span><b>${esc(x.nome)}</b>${x.mes ? ' · ' + esc(x.mes) : ''}</span><span>esquema ${x.esq.map((n, k) => n ? n + ' ' + ['30"', '60"', 'vinh.', 'flash', 'test.', 'entrev.'][k] : '').filter(Boolean).join(' + ') || '—'}</span><span><b>${num(x.n)}</b> inserções</span><span>${x.valor != null ? 'cota R$ ' + brl(x.valor / x.cot) + ' × ' + x.cot : '<span class="bad">sem preço de cota</span>'}</span><span>total <b>R$ ${brl(x.total)}</b></span>`; });
+            el.innerHTML = x.nome === 'Sigla não cadastrada' ? '<span class="bad">sigla não cadastrada</span>' : x.vin || (V() && V().tipo === 'TV')
+                ? `<span><b>${esc(x.nome)}</b>${x.mes ? ' · ' + esc(x.mes) : ''}</span><span>${x.vin ? 'vinheta de ' + x.vin + '"' : 'sem vinheta na praça'}</span><span>${x.valor != null ? 'cota R$ ' + brl(x.valor / x.cot) + ' × ' + x.cot : '<span class="bad">sem preço nesta praça — informe o preço manual</span>'}</span><span>total <b>R$ ${brl(x.total)}</b></span>`
+                : `<span><b>${esc(x.nome)}</b>${x.mes ? ' · ' + esc(x.mes) : ''}</span><span>esquema ${x.esq.map((n, k) => n ? n + ' ' + ['30"', '60"', 'vinh.', 'flash', 'test.', 'entrev.'][k] : '').filter(Boolean).join(' + ') || '—'}</span><span><b>${num(x.n)}</b> inserções</span><span>${x.valor != null ? 'cota R$ ' + brl(x.valor / x.cot) + ' × ' + x.cot : '<span class="bad">sem preço de cota</span>'}</span><span>total <b>R$ ${brl(x.total)}</b></span>`; });
         (R.dig || []).forEach(x => { const el = $('#gi' + x.li); if (!el) return;
             el.innerHTML = x.nome === 'Sigla não cadastrada' ? '<span class="bad">sigla não cadastrada</span>' : `<span><b>${esc(x.nome)}</b> · ${esc(x.mod)}</span>${x.mod === 'Mensal' ? `<span>${num(x.dias)} dia(s) · ${esc((x.mdet || []).join(' + '))} = ${num(x.meses, 4)} mês</span>` : ''}<span>${x.unit != null ? (x.mod === 'CPM' ? 'CPM R$ ' : 'R$ ') + brl(x.unit) : '<span class="bad">sob consulta — informe o preço manual</span>'}</span>${x.cpmSemEnt ? '<span class="bad">informe as impressões</span>' : ''}<span>tabela R$ ${brl(x.tab)} · total <b>R$ ${brl(x.total)}</b></span>`; });
         (R.avi || []).forEach(x => { const el = $('#vi' + x.li); if (!el) return;
@@ -459,7 +468,7 @@
         if (b.dataset.mk) { CUR = b.dataset.mk; renderMidia(); return; }
         if (b.dataset.add) {
             const k = b.dataset.add, ms = monthsOf();
-            S[k].push(k === 'ins' ? { gm: {} } : (k === 'pat' && ms.length > 1 && V() && V().tipo !== 'TV' ? { mk: CUR || ms[0].key } : (k === 'ent' ? { jur: 'Não se aplica' } : {})));
+            S[k].push(k === 'ins' ? { gm: {} } : (k === 'pat' && ms.length > 1 ? { mk: CUR || ms[0].key } : (k === 'ent' ? { jur: 'Não se aplica' } : {})));
             k === 'ent' ? renderEnt() : k === 'mult' ? renderMult() : renderMidia(); agendar(); return;
         }
         if (b.dataset.del) {

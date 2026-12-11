@@ -69,6 +69,7 @@ A tela tem **8 etapas** (barra no topo). A etapa fica **verde** quando está com
 5. **Mídia** — escolha a **tabela/praça** e inclua as linhas:
    - **Inserções (TV, rádio):** digite a sigla ou o nome do programa, a duração e a quantidade **por dia** na grade. Dias em cinza: o programa não vai ao ar. **Preencher** marca só os dias válidos.
    - **Patrocínio (rádio):** esquema × cotas e o mês da linha.
+   - **Patrocínio de programas (TV):** digite `PAT.` e a sigla do programa (ex.: `PAT.BPRA` = Bom Dia Mirante), escolha a vinheta (3", 5", 7" ou 10", conforme a lista da praça) e o nº de cotas. O valor é a cota da lista de patrocínios da praça × cotas. Período em mais de um mês: escolha o mês de cada linha, e ela vai na PI daquele mês. MAE e MAI não têm lista de patrocínio: informe o preço manual. Os preços ficam em **Tabelas e veículos → Preços** da praça, na seção de patrocínio.
    - **Digital (G1, Imirante):** formato, modelo de cobrança (mensal proporcional, diária, unidade, pacote, CPM com impressões).
    - **Publicidade legal (só Imirante):** colunas × cm × publicações e o texto do anúncio.
    - **Projetos especiais:** projeto e cota; o CRM mostra quantas ainda estão disponíveis.

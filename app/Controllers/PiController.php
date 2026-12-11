@@ -93,6 +93,7 @@ final class PiController extends Controller
         $programas = array_values(array_map(fn ($p) => [
             's' => $p['sigla'], 'n' => $p['nome'], 'd' => $p['dias_exibicao'], 'f' => $p['faixa_horaria'], 'dias' => $p['dias'],
             'temPreco' => (bool) ($p['t'] || $p['r']), 'pat' => (bool) $p['e'], 'esq' => $p['e'], 'cota' => $p['p'],
+            'patTv' => Catalogo::soPatrocinio($p), 'vin' => $p['v'],
         ], $cat->programas($vid, $ano)));
         $formatos = array_values(array_map(fn ($f) => [
             's' => $f['sigla'], 'n' => $f['nome'], 'mod' => $f['modelo'], 'p' => $f['preco'], 'cat' => $f['categoria'], 'legal' => (int) $f['publicidade_legal'] === 1,
@@ -211,7 +212,7 @@ final class PiController extends Controller
             'months' => array_map(fn ($M) => ['key' => $M['key'], 'label' => $M['label'], 'short' => $M['short'], 'days' => $M['days'], 'y' => $M['y'], 'm' => $M['m']], $R['months']),
             'lines' => array_map(fn ($x) => ['li' => $x['li'], 'n' => $x['n'], 'unit' => $x['unit'], 'idx' => $x['idx'], 'nome' => $x['nome'], 'dias' => $x['dias'], 'total' => $x['total'],
                 'semPreco' => $x['semPreco'], 'out' => $x['out'], 'noAir' => $x['noAir'], 'per' => $x['per'], 'air' => $x['p']['dias'] ?? null], $R['lines']),
-            'pat' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'mes' => $x['mes'], 'dias' => $x['dias'], 'esq' => $x['esq'], 'n' => $x['n'], 'cot' => $x['cot'], 'valor' => $x['valor'],
+            'pat' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'mes' => $x['mes'], 'dias' => $x['dias'], 'esq' => $x['esq'], 'n' => $x['n'], 'cot' => $x['cot'], 'valor' => $x['valor'], 'vin' => $x['vin'], 'vins' => $x['vins'],
                 'total' => $x['total'], 'semPreco' => $x['semPreco']], $R['pat']),
             'dig' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'mod' => $x['mod'], 'unit' => $x['unit'], 'qtd' => $x['qtd'], 'ent' => $x['ent'], 'dias' => $x['dias'], 'meses' => $x['meses'],
                 'mdet' => $x['mdet'], 'tab' => $x['tab'], 'total' => $x['total'], 'semPreco' => $x['semPreco'], 'cpmSemEnt' => $x['cpmSemEnt'], 'formato' => $x['formato']], $R['dig']),

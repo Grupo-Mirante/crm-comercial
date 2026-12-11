@@ -137,6 +137,62 @@ final class CalculadoraPrecosTest extends TestCase
         self::assertEqualsWithDelta(12474 * 2, $this->calc($S)['pat'][0]['valor'], 0.001);
     }
 
+    public function testPatrocinioTvCotaPorVinhetaEPraca(): void
+    {
+        self::assertSame(14537.0, $this->preco('TV', 'PAT.BPRA', 'MA1', 'cota_patrocinio', 5), 'Bom Dia Mirante São Luís, vinheta de 5" (lista de dezembro/2026)');
+        $S = $this->estadoBase('TV');
+        $S['pat'] = [
+            ['s' => 'PAT.BPRA — Patrocínio Bom Dia Mirante', 'vin' => 5, 'cot' => 2],
+            ['s' => 'PAT.BPRA'],
+            ['s' => 'PAT.N20H', 'vin' => 3, 'desc' => 10],
+        ];
+        $R = $this->calc($S);
+        [$a, $b, $c] = $R['pat'];
+        self::assertSame(5, $a['vin']);
+        self::assertSame([3, 5, 7], $a['vins']);
+        self::assertEqualsWithDelta(14537 * 2, $a['valor'], 0.001, 'cota da vinheta × nº de cotas');
+        self::assertSame(3, $b['vin'], 'sem vinheta escolhida: a menor da lista');
+        self::assertEqualsWithDelta(9691, $b['valor'], 0.001);
+        self::assertSame(10, $c['vin'], 'vinheta que não existe na praça: usa a da lista (VEA de 10")');
+        self::assertEqualsWithDelta(120069 * 0.9, $c['total'], 0.001);
+        self::assertSame(0, $a['n'], 'patrocínio de TV não tem esquema de inserções');
+        self::assertEqualsWithDelta(14537 * 2 + 9691 + 120069, $R['T']['patTab'], 0.001);
+
+        $S['f']['tab'] = 'IMP';
+        self::assertEqualsWithDelta(3086 * 2, $this->calc($S)['pat'][0]['valor'], 0.001, 'mesma vinheta, preço de Imperatriz');
+        $S['f']['tab'] = 'MAE';
+        $R = $this->calc($S);
+        self::assertNull($R['pat'][0]['valor']);
+        self::assertTrue($R['pat'][0]['semPreco'], 'estado não tem lista de patrocínio: pede preço manual');
+        self::assertSame('FALTA', $this->pendencias($R['C'])['D05 Preço encontrado para todas as linhas']);
+    }
+
+    public function testPatrocinioTvNaoMisturaComAGradeDeInsercoes(): void
+    {
+        $cat = new Catalogo();
+        $tv = $this->veiculo('TV');
+        self::assertSame('HORA', $cat->resolverSigla($tv, 2026, 'ins', 'Hora Um'));
+        self::assertSame('PAT.BPRA', $cat->resolverSigla($tv, 2026, 'pat', 'Patrocínio Bom Dia Mirante · ABE + ENC'));
+        self::assertSame('PAT.GRUD8', $cat->resolverSigla($tv, 2026, 'pat', 'globo rural (8 semanas)'));
+        $S = $this->estadoBase('TV');
+        $S['ins'] = [['s' => 'PAT.BPRA', 'dur' => 30, 'gm' => ['2026-12' => ['1' => 1]]]];
+        self::assertSame('FALTA', $this->pendencias($this->calc($S)['C'])['D05 Preço encontrado para todas as linhas'], 'plano de patrocínio não tem preço de inserção');
+    }
+
+    public function testPatrocinioTvVaiNaPiDoMesDaLinha(): void
+    {
+        $S = $this->estadoBase('TV', ['ini' => '2026-11-23', 'fim' => '2026-12-22']);
+        $S['ins'] = [['s' => 'HORA', 'dur' => 30, 'gm' => ['2026-11' => ['23' => 1], '2026-12' => ['1' => 1]]]];
+        $S['pat'] = [['s' => 'PAT.PTV1', 'vin' => 7, 'mk' => '2026-12'], ['s' => 'PAT.RMIR', 'vin' => 3]];
+        $calc = new CalculadoraPi(new ContextoCalculo(new Catalogo()));
+        self::assertSame('FALTA', $this->pendencias($calc->calcular($S)['C'])['— Patrocínio com o mês de cada linha']);
+        $partes = (new DivisaoMensalTv($calc))->dividir($S);
+        self::assertSame(['PAT.RMIR'], array_column($partes[0]['pat'], 's'), 'linha sem mês vai na PI do primeiro mês');
+        self::assertSame(['PAT.PTV1'], array_column($partes[1]['pat'], 's'));
+        self::assertSame(292.0 + 1826, $partes[0]['parc'][0]['val']);
+        self::assertSame(292.0 + 52884, $partes[1]['parc'][0]['val']);
+    }
+
     public function testRn27DigitalMensalProporcional(): void
     {
         $casos = [['2026-12-01', '2026-12-31', 4850.00], ['2026-12-01', '2026-12-15', 2346.77], ['2026-11-16', '2026-11-30', 2425.00], ['2026-11-23', '2026-12-22', 4735.27]];
