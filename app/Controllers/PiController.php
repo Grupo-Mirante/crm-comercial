@@ -220,6 +220,7 @@ final class PiController extends Controller
             'prj' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'cota' => $x['cota'], 'q' => $x['q'], 'unit' => $x['unit'], 'tab' => $x['tab'], 'total' => $x['total'], 'disp' => $x['disp'],
                 'venc' => $x['venc'], 'excede' => $x['excede'], 'outroVeic' => $x['outroVeic'], 'semCota' => $x['semCota'], 'ate' => $x['ate']], $R['prj']),
             'mult' => $R['mult'] ?? [],
+            'poup' => $R['poup'] ?? null, 'poupBlock' => $R['poupBlock'] ?? false,
             'T' => $R['T'], 'C' => $R['C'], 'pend' => $R['pend'], 'pecas' => $R['pecas'] ?? [], 'needGs' => $R['needGs'], 'aprovacao' => $R['aprovacao'], 'conflitos' => $R['conflitos'] ?? [], 'executivo' => $R['executivo'] ?? null,
         ];
     }

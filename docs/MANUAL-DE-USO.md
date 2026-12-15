@@ -183,3 +183,9 @@ Em cada relatório: escolha a visão **Diária, Semanal ou Mensal**, o período 
 **O preço não aparece para um formato.** Ele é "sob consulta": informe o preço manual e solicite a aprovação do gestor.
 
 **A TV de dezembro a janeiro saiu com dois números.** É a regra: uma PI por mês, cada uma com o número do ano do mês (ex.: TV-2026-0012 e TV-2027-0001).
+
+**Como funciona a poupança de mídia?** O cliente deposita um valor (ex.: R$ 50.000 por mês) e vai usando como quiser no ano. Para contratar, gere uma PI escolhendo, na etapa 1, **PI de poupança de mídia**: informe o valor por mês e o período (dentro do mesmo ano); não é preciso escolher mídia nem produto. Depois que a Conferência aprova essa PI, o valor vira crédito do cliente (mesmo CNPJ/CPF) naquele ano.
+
+**Como a PI do cliente é abatida da poupança?** Automaticamente: toda PI do cliente com início no ano da poupança é abatida do saldo, sem parcelas (pagamento "Poupança de mídia"). Se o valor passar do saldo, a PI não é gerada. Para uma venda que o cliente paga à parte, escolha **Venda fora da poupança**. PI cancelada devolve o valor ao saldo.
+
+**O que acontece com o saldo que sobrar no fim do ano?** A poupança fecha no ano. A partir de dezembro, em **Gestão › Poupança de mídia**, peça a **revalidação do resíduo** com uma justificativa; a diretoria aprova (o saldo do momento vira crédito no ano seguinte) ou recusa (o resíduo não passa de ano).

@@ -80,6 +80,7 @@
         const sx = $('#selExec');
         if (sx) sx.value = String(S.f.executivo_id || '');
         $('#agBox').hidden = S.f.venda !== 'Agência';
+        $('#poupMensalBox').hidden = S.f.poup !== 'contratacao';
         $('#numIn').value = S.f.num || Object.values(S.f.nums || {}).filter(Boolean).join(' + ') || '';
         if (!$('#pD').value) $('#pD').value = S.f.fim || '';
     }
@@ -104,6 +105,12 @@
     function renderMidia() {
         const v = V(), m = $('#midia');
         if (!v || !CAT) { m.innerHTML = '<div class="empty-state">Escolha o veículo na etapa 1 para ver os campos de mídia.</div>'; $('#perNote').innerHTML = ''; return; }
+        if (S.f.poup === 'contratacao') {
+            // Poupança de mídia: sem mídia nem produto; o valor é o valor por mês × meses do período
+            $('#perNote').innerHTML = '';
+            m.innerHTML = '<div class="empty-state"><i class="bi bi-piggy-bank"></i> PI de poupança de mídia: não tem mídia. O cliente vai usando o valor nas próximas PIs, que são abatidas do saldo.</div>';
+            return;
+        }
         const months = monthsOf(), isTV = v.tipo === 'TV', multi = months.length > 1;
         if (!months.some(M => M.key === CUR)) CUR = months[0] ? months[0].key : null;
         const M = CUR ? monthObj(CUR) : null;
@@ -326,6 +333,13 @@
         if (!R) return;
         const T = R.T;
         $('#rNeg').textContent = 'R$ ' + brl(T.neg);
+        // Poupança de mídia: valor da contratação ou saldo do cliente no ano
+        const P = R.poup || {}, sd = P.saldo;
+        $('#poupInfo').innerHTML = P.modo === 'contratacao'
+            ? `<div class="alert alert-info small mb-0"><i class="bi bi-piggy-bank"></i><div>R$ ${brl(P.mensal)} × ${P.meses} mês(es) = <b>R$ ${brl(T.neg)}</b> de crédito em ${P.ano}, liberado quando a Conferência aprovar esta PI.${sd && sd.tem ? ` Saldo atual do cliente: R$ ${brl(sd.saldo)}.` : ''}</div></div>`
+            : P.modo === 'consumo'
+                ? `<div class="alert ${R.poupBlock ? 'alert-danger' : 'alert-success'} small mb-0"><i class="bi bi-piggy-bank"></i><div>Cliente com poupança de mídia em ${P.ano}: saldo <b>R$ ${brl(sd.saldo)}</b>${sd.a_aprovar > 0 ? ` (mais R$ ${brl(sd.a_aprovar)} na Conferência)` : ''}. Esta PI (R$ ${brl(T.neg)}) ${R.poupBlock ? '<b>passa do saldo</b>: reduza a PI ou escolha “Venda fora da poupança”.' : 'será abatida do saldo, sem parcelas.'}</div></div>`
+                : (P.escolha === 'fora' && sd && sd.tem ? `<div class="small-muted"><i class="bi bi-info-circle"></i> O cliente tem saldo de R$ ${brl(sd.saldo)} na poupança de ${P.ano}, mas esta venda será cobrada à parte.</div>` : '');
         const linhas = [['Valor de tabela', 'R$ ' + brl(T.tab)], ['Desconto', 'R$ ' + brl(T.desc) + ' (' + num(T.descPct * 100, 1) + '%)'], ['Bonificado', 'R$ ' + brl(T.bonif)]];
         if (T.mult) linhas.push(['Multiplicidade (' + pctTxt(T.multPct) + '%)', '+ R$ ' + brl(T.mult)]);
         if (T.comPct) linhas.push(['Comissão (' + num(T.comPct * 100, 2) + '%)', '− R$ ' + brl(T.com)]);
@@ -347,11 +361,11 @@
         const depois = R.C.filter(c => c.st !== 'OK' && c.posterior);
         const itemPend = c => `<div class="item ${c.st === 'ERRO' ? 'erro' : 'falta'}" data-go="${goOf(c)}" role="button" tabindex="0"><i class="bi bi-${c.st === 'ERRO' ? 'x-circle-fill' : 'circle'}"></i><span class="cod">${esc(c.code)}</span><span>${esc(c.txt)}<small>${esc(c.fix)}</small></span></div>`;
         $('#rPend').innerHTML = (pend.length
-            ? `<div class="small fw-semibold mb-1 ${R.projBlock ? 'text-red' : ''}">${R.projBlock ? '<i class="bi bi-slash-circle"></i> Venda bloqueada (projeto especial)' : `<i class="bi bi-exclamation-triangle"></i> ${pend.length} pendência(s): a PI sai como Rascunho`}</div>`
+            ? `<div class="small fw-semibold mb-1 ${R.projBlock || R.poupBlock ? 'text-red' : ''}">${R.projBlock ? '<i class="bi bi-slash-circle"></i> Venda bloqueada (projeto especial)' : R.poupBlock ? '<i class="bi bi-slash-circle"></i> Venda bloqueada (saldo da poupança de mídia)' : `<i class="bi bi-exclamation-triangle"></i> ${pend.length} pendência(s): a PI sai como Rascunho`}</div>`
               + pend.map(itemPend).join('')
             : '<div class="ok-all"><i class="bi bi-check-circle-fill"></i> Conferida automaticamente: sem pendências. Ao gerar, vai para a Conferência.</div>')
             + (depois.length ? `<div class="small fw-semibold mt-2 mb-1"><i class="bi bi-hourglass-split"></i> Pode completar depois (não impede o envio)</div>` + depois.map(itemPend).join('') : '');
-        $('#bGerar').disabled = R.projBlock || gerada;
+        $('#bGerar').disabled = R.projBlock || R.poupBlock || gerada;
         const porPasso = {};
         pend.forEach(c => { const g = goOf(c); porPasso[g] = (porPasso[g] || 0) + 1; });
         $('#passos').innerHTML = PASSOS.map(([id, t], k) => `<a href="#${id}" class="${porPasso[id] ? 'pend' : 'ok'}"><span class="n">${porPasso[id] ? '!' : k + 1}</span>${t}</a>`).join('');
@@ -436,6 +450,7 @@
         if (t.id === 'tabSel') { S.f.tab = t.value; renderMidia(); agendar(); return; }
         if (t.id === 'selExec') { S.f.executivo_id = +t.value; agendar(); return; }
         if (f === 'venda') $('#agBox').hidden = t.value !== 'Agência';
+        if (f === 'poup') { $('#poupMensalBox').hidden = t.value !== 'contratacao'; renderMidia(); }
         if (f === 'emissao') { await aposVeiculo(); }
         if (f === 'ini' || f === 'fim') { if (!$('#pD').value) $('#pD').value = S.f.fim || ''; renderMidia(); }
         if (/\|s$/.test(l)) { const [b, i] = l.split('|'); S[b][+i].s = CAT ? resolveSig(b, t.value) : up(t.value); if (b === 'ins') limparDiasSemExibicao(S.ins[+i]); renderMidia(); }
@@ -525,6 +540,7 @@
         clearTimeout(tCalc); await calcular();
         if (!R) return;
         if (R.projBlock) { toast('Venda bloqueada pelo projeto especial: corrija as pendências P02/P03/P04.', 'error'); return; }
+        if (R.poupBlock) { toast('Venda bloqueada: o valor passa do saldo da poupança de mídia do cliente.', 'error'); return; }
         const pend = R.C.filter(c => c.st !== 'OK' && !c.posterior).length;
         const msg = pend
             ? `Há ${pend} pendência(s). A PI será gerada com número, mas sai como RASCUNHO (não vai para a Conferência). Gerar mesmo assim?`

@@ -64,6 +64,12 @@ final class CalculadoraPi
     {
         $S = self::normalizar($S);
         $f = $S['f'];
+        // Poupança de mídia: a PI de contratação não tem mídia (as linhas que sobrarem no formulário são ignoradas)
+        $poupModo = self::txt($f['poup'] ?? '');
+        $poupContr = $poupModo === \App\Services\PoupancaService::CONTRATACAO;
+        if ($poupContr) {
+            $S['ins'] = $S['pat'] = $S['dig'] = $S['avi'] = $S['prj'] = [];
+        }
         $cat = $this->ctx->catalogo;
         $vid = (int) self::num($f['veic'] ?? 0);
         $V = $vid ? $cat->veiculo($vid) : null;
@@ -364,7 +370,25 @@ final class CalculadoraPi
         $T['cpm'] = $T['imp'] > 0 ? $T['insTotal'] / $T['imp'] * 1000 : 0.0;
         $parcs = array_values(array_filter($S['parc'], fn ($p) => self::txt($p['venc'] ?? '') !== '' || self::num($p['val'] ?? 0)));
         $T['parcSum'] = array_reduce($parcs, fn ($a, $p) => $a + self::num($p['val'] ?? 0), 0.0);
-        $splitTV = $isTV && $multi;
+        $splitTV = $isTV && $multi && !$poupContr;
+
+        // ------------------------------------------------------------ poupança de mídia (migration 006)
+        $poupMensal = self::r2(self::num($f['poup_mensal'] ?? 0));
+        $poupMeses = count($months);
+        if ($poupContr) {
+            // contratação: valor mensal × meses do período, sem tabela, desconto nem produção
+            $T['producao'] = 0.0;
+            $T['tab'] = $T['neg'] = $poupMensal * $poupMeses;
+            $T['bonif'] = $T['desc'] = $T['descPct'] = 0.0;
+            $T['com'] = $T['neg'] * $T['comPct'];
+            $T['liq'] = $T['neg'] - $T['com'];
+        }
+        $poupDoc = DocumentoValidator::verificar(self::txt($f['cli_cnpj'] ?? ''));
+        $poupDoc = !$poupDoc['vazio'] && !empty($poupDoc['ok']) ? (string) $poupDoc['chave'] : '';
+        $poupAno = \App\Services\PoupancaService::anoDaPi($f);
+        $poupSaldo = ($poupDoc !== '' && $this->ctx->poupanca) ? ($this->ctx->poupanca)($poupDoc, $poupAno) : null;
+        $poupConsumo = !$poupContr && $poupModo !== \App\Services\PoupancaService::FORA && $poupSaldo && $poupSaldo['tem'];
+        $poupBlock = $poupConsumo && $T['neg'] > $poupSaldo['saldo'] + 0.005;
         $T['qtdLinhas'] = count($ins) + count($pat) + count($dig) + count($avi) + count($prj);
 
         // ------------------------------------------------------------ conferência automática (RN-45, seção 8 das regras)
@@ -376,7 +400,7 @@ final class CalculadoraPi
         };
         $blank = fn (string $k) => self::txt($f[$k] ?? '') === '';
         $tabCodes = $V ? array_map(fn ($t) => $t['codigo'], $cat->tabelas($vid, $ano)) : [];
-        $ck('D14', 'Veículo e tabela/praça escolhidos', !$V ? 'FALTA' : ($tab === '' ? 'FALTA' : (in_array($tab, $tabCodes, true) ? 'OK' : 'ERRO')), 'Escolha o veículo e a tabela.', 's1');
+        $ck('D14', $poupContr ? 'Veículo (empresa que emite a PI de poupança)' : 'Veículo e tabela/praça escolhidos', !$V ? 'FALTA' : ($poupContr ? 'OK' : ($tab === '' ? 'FALTA' : (in_array($tab, $tabCodes, true) ? 'OK' : 'ERRO'))), 'Escolha o veículo e a tabela.', 's1');
         $tipo = self::txt($f['tipo'] ?? '');
         $ck('D14', 'Tipo de PI, emissão e PI de origem (renovação, alteração, cancelamento ou cancela/substitui)',
             ($blank('tipo') || $blank('emissao')) ? 'FALTA' : ((preg_match('/Renova|Altera|substitui|Cancelamento/u', $tipo) && $blank('origem')) ? 'FALTA' : 'OK'),
@@ -400,8 +424,21 @@ final class CalculadoraPi
         $di = Calendario::data($ini);
         $dfim = Calendario::data($fim);
         $ck('D02', 'Período da campanha (início ≤ fim)', (!$di || !$dfim) ? 'FALTA' : ($dfim < $di ? 'ERRO' : 'OK'), 'Informe início e fim; o fim não pode ser antes do início.', 's4');
-        $ck('—', 'Título, produto e praça de cobrança', ($blank('titulo') || $blank('produto') || $blank('pcob')) ? 'FALTA' : 'OK', 'Complete o bloco Campanha.', 's4');
-        $ck('—', 'Mídia preenchida', (count($ins) + count($pat) + count($dig) + count($avi) + count($prj)) ? 'OK' : 'FALTA', 'Inclua ao menos uma linha de mídia.', 's5');
+        if ($poupContr) {
+            // Poupança de mídia: sem mídia e sem produto; o valor sai do valor mensal × meses
+            $ck('—', 'Praça de cobrança', $blank('pcob') ? 'FALTA' : 'OK', 'Complete o bloco Campanha.', 's4');
+            $ck('PM', 'Poupança de mídia: valor mensal informado', $poupMensal > 0 ? 'OK' : 'FALTA', 'Informe quanto o cliente deposita por mês.', 's1');
+            $ck('PM', 'Poupança de mídia dentro de um ano (a poupança fecha no ano)', (!$di || !$dfim) ? 'FALTA' : ($di->format('Y') === $dfim->format('Y') ? 'OK' : 'ERRO'),
+                'O período da poupança começa e termina no mesmo ano. Para o ano seguinte, faça outra PI de poupança.', 's4');
+        } else {
+            $ck('—', 'Título, produto e praça de cobrança', ($blank('titulo') || $blank('produto') || $blank('pcob')) ? 'FALTA' : 'OK', 'Complete o bloco Campanha.', 's4');
+            $ck('—', 'Mídia preenchida', (count($ins) + count($pat) + count($dig) + count($avi) + count($prj)) ? 'OK' : 'FALTA', 'Inclua ao menos uma linha de mídia.', 's5');
+        }
+        if ($poupConsumo) {
+            $ck('PM', 'Saldo da poupança de mídia ' . $poupAno . ' cobre esta PI', $poupBlock ? 'ERRO' : 'OK',
+                'Saldo disponível R$ ' . number_format(max(0, $poupSaldo['saldo']), 2, ',', '.') . ($poupSaldo['a_aprovar'] > 0 ? ' (mais R$ ' . number_format($poupSaldo['a_aprovar'], 2, ',', '.') . ' de contratação ainda na Conferência)' : '')
+                . '. Reduza a PI ou marque "Venda fora da poupança" (cobrança à parte).', 's1');
+        }
         $semSigla = array_filter([...$ins, ...$pat, ...$dig, ...$avi], fn ($x) => $x['nome'] === 'Sigla não cadastrada' || !empty($x['semSigla']));
         $ck('D11', 'Siglas cadastradas', $semSigla ? 'ERRO' : 'OK', 'Escolha a sigla na lista (programa, formato ou tipo de publicação).', 's5');
         $ck('D12', 'Duração em todas as linhas de inserção', array_filter($lines, fn ($x) => self::txt($x['l']['s'] ?? '') !== '' && !self::num($x['l']['dur'] ?? 0)) ? 'FALTA' : 'OK', 'Escolha a duração.', 's5');
@@ -454,8 +491,8 @@ final class CalculadoraPi
             $fix = 'Registre a aprovação do gestor.';
         }
         $ck('D06', 'Desconto, bonificação ou preço manual aprovados pelo gestor', $st, $fix, 's6');
-        $ck('D07', $splitTV ? 'Forma de pagamento (uma parcela por PI mensal)' : 'Pagamento: forma e parcelas fechando com o líquido',
-            $blank('forma') ? 'FALTA' : ($splitTV ? 'OK' : (!$parcs ? 'FALTA' : ((abs($T['parcSum'] - self::r2($T['liq'])) < 0.01 && !array_filter($parcs, fn ($p) => self::txt($p['venc'] ?? '') === '')) ? 'OK' : 'ERRO'))),
+        $ck('D07', $poupConsumo ? 'Pagamento: abatido da poupança de mídia' : ($splitTV ? 'Forma de pagamento (uma parcela por PI mensal)' : 'Pagamento: forma e parcelas fechando com o líquido'),
+            $poupConsumo ? 'OK' : ($blank('forma') ? 'FALTA' : ($splitTV ? 'OK' : (!$parcs ? 'FALTA' : ((abs($T['parcSum'] - self::r2($T['liq'])) < 0.01 && !array_filter($parcs, fn ($p) => self::txt($p['venc'] ?? '') === '')) ? 'OK' : 'ERRO')))),
             'A soma das parcelas precisa ser igual ao valor líquido a faturar, e toda parcela precisa de vencimento.', 's6');
         $ent = array_values(array_filter($S['ent'], fn ($e) => self::txt($e['tipo'] ?? '') !== ''));
         $ck('D09', 'Entregas especiais com área e nº do briefing', array_filter($ent, fn ($e) => self::txt($e['area'] ?? '') === '' || self::txt($e['brief'] ?? '') === '') ? 'FALTA' : 'OK', 'Abra o briefing no Marketing e informe a área responsável (pode ser completado depois: anexe o briefing na ficha da PI).', 's6', true);
@@ -471,6 +508,8 @@ final class CalculadoraPi
             'pecas' => $pecas,
             'V' => $V ? self::resumoVeiculo($V) : null, 'isTV' => $isTV, 'tab' => $tab, 'ano' => $ano, 'months' => $months, 'multi' => $multi, 'splitTV' => $splitTV,
             'ins' => $ins, 'lines' => $lines, 'pat' => $pat, 'dig' => $dig, 'avi' => $avi, 'prj' => $prj, 'mult' => $mult, 'projBlock' => $projBlock,
+            'poup' => ['modo' => $poupContr ? 'contratacao' : ($poupConsumo ? 'consumo' : null), 'escolha' => $poupModo, 'ano' => $poupAno, 'mensal' => $poupMensal, 'meses' => $poupMeses,
+                'saldo' => $poupSaldo], 'poupBlock' => $poupBlock,
             'T' => $T, 'C' => $C, 'pend' => $pend, 'parcs' => $parcs, 'ent' => $ent, 'needGs' => $needGs, 'manuais' => $manuais, 'aprovacao' => $aprov,
         ];
     }

@@ -21,6 +21,7 @@ use App\Controllers\ClientesController;
 use App\Controllers\ConfiguracoesController;
 use App\Controllers\DashboardController;
 use App\Controllers\FaturamentoPossivelController;
+use App\Controllers\PoupancaController;
 use App\Controllers\NotificacoesController;
 use App\Controllers\PermissoesController;
 use App\Controllers\PiController;
@@ -99,6 +100,10 @@ return function (Router $r): void {
         // ------------------------------------------------------------ relatórios (Módulo 10) e backup
         $r->get('/faturamento-possivel', [FaturamentoPossivelController::class, 'index'], ['perm:faturamento_possivel.ver']);
         $r->post('/faturamento-possivel/cotas', [FaturamentoPossivelController::class, 'salvarCotas'], ['perm:cadastros.gerenciar']);
+        $r->get('/poupancas', [PoupancaController::class, 'index'], ['perm:poupanca.ver']);
+        $r->get('/poupancas/ver', [PoupancaController::class, 'ver'], ['perm:poupanca.ver']);
+        $r->post('/poupancas/residuo', [PoupancaController::class, 'pedirResiduo'], ['perm:poupanca.ver']);
+        $r->post('/poupancas/residuo/{id}/decidir', [PoupancaController::class, 'decidirResiduo'], ['perm:poupanca.aprovar_residuo']);
         $r->get('/relatorios', [RelatoriosController::class, 'index'], ['perm:relatorios.ver']);
         $r->get('/relatorios/{chave}', [RelatoriosController::class, 'ver'], ['perm:relatorios.ver']);
         $r->get('/relatorios/{chave}/excel', [RelatoriosController::class, 'exportar'], ['perm:relatorios.exportar']);
