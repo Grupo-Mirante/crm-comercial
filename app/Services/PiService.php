@@ -68,6 +68,8 @@ final class PiService
             ProjetoService::ativos(),
             ProjetoService::ocupadasFn($piIds, $reservaId),
             AprovacaoService::verificador($rascunhoId, $piIds),
+            null,
+            EstoqueCotasService::ocupadasFn($piIds, $reservaId),
         );
     }
 
@@ -199,6 +201,7 @@ final class PiService
 
             // RN-34 — trava as cotas pedidas e recalcula com as vendas e reservas atualizadas
             ProjetoService::travarCotas(array_map(fn ($l) => (int) ($l['cota'] ?? 0), $S['prj']));
+            EstoqueCotasService::travar($vid, $S['dig']);
             $piIdsExcluir = array_map(fn ($p) => (int) $p['id'], array_values($proprias));
             if ($subst) {
                 $piIdsExcluir[] = (int) $subst['id']; // RN-56: as cotas da antiga passam para a nova sem conflito

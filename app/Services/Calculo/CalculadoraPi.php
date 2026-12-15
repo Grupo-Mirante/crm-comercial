@@ -20,7 +20,7 @@ use App\Validators\DocumentoValidator;
  */
 final class CalculadoraPi
 {
-    public const BLOQUEIAM = ['P02', 'P03', 'P04'];
+    public const BLOQUEIAM = ['P02', 'P03', 'P04', 'P05'];
 
     /** Desconto (%) por linha que qualquer empresa concede sem aprovação do gestor. Acima disso, vale a RN-41. */
     public const DESCONTO_LIVRE_PCT = 20.0;
@@ -191,6 +191,7 @@ final class CalculadoraPi
 
         // ------------------------------------------------------------ digital (RN-14, RN-19, RN-27 a RN-30)
         $dig = [];
+        $minhas = []; // cotas que as linhas anteriores desta mesma PI já ocupam, por formato e dia
         foreach (($V && $V['bloco_digital'] ? $S['dig'] : []) as $li => $l) {
             if (self::txt($l['s'] ?? '') === '') {
                 continue;
@@ -230,7 +231,29 @@ final class CalculadoraPi
             }
             $desc = self::num($l['desc'] ?? 0);
             $total = $tabv === null ? 0.0 : (($cob === 'Bonificado' || $cob === 'Incluso no pacote') ? 0.0 : $tabv * (1 - $desc / 100));
-            $dig[] = ['li' => $li, 'l' => $l, 'nome' => $d ? (string) $d['nome'] : 'Sigla não cadastrada', 'mes' => '', 'mod' => $mod, 'unit' => $unit, 'qtd' => $qtd, 'ent' => $ent,
+            // Estoque das cotas do formato (migration 005): cada dia do período tem "cotas por mês" cotas ao mesmo tempo
+            $est = null;
+            if ($d && $mod === 'Mensal' && ($d['cotas_mes'] ?? null) !== null && $a && $b && $b >= $a) {
+                $fid = (int) $d['id'];
+                $cap = (int) $d['cotas_mes'];
+                $pede = (int) ceil($qtd);
+                $iniIso = Calendario::iso($a);
+                $fimIso = Calendario::iso($b);
+                $occ = $this->ctx->estoque($fid, $iniIso, $fimIso);
+                $livreMin = $cap;
+                $cheios = [];
+                foreach (\App\Services\EstoqueCotasService::dias($iniIso, $fimIso) as $dia) {
+                    $usadas = ($occ[$dia] ?? 0) + ($minhas[$fid][$dia] ?? 0);
+                    $livreMin = min($livreMin, max(0, $cap - $usadas));
+                    if ($usadas + $pede > $cap) {
+                        $cheios[] = $dia;
+                    }
+                    $minhas[$fid][$dia] = ($minhas[$fid][$dia] ?? 0) + $pede;
+                }
+                $est = ['cap' => $cap, 'pede' => $pede, 'livres' => $livreMin, 'excede' => (bool) $cheios,
+                    'cheios' => $cheios ? \App\Services\EstoqueCotasService::faixas($cheios) : ''];
+            }
+            $dig[] = ['li' => $li, 'l' => $l, 'nome' => $d ? (string) $d['nome'] : 'Sigla não cadastrada', 'mes' => '', 'mod' => $mod, 'estoque' => $est, 'unit' => $unit, 'qtd' => $qtd, 'ent' => $ent,
                 'dias' => $dias, 'meses' => $meses, 'mdet' => $mdet, 'ini' => $a ? Calendario::iso($a) : '', 'fim' => $b ? Calendario::iso($b) : '',
                 'tab' => $tabv ?: 0.0, 'total' => $total, 'bonif' => $cob === 'Bonificado' ? ($tabv ?: 0.0) : 0.0, 'semPreco' => $d && $unit === null,
                 'cpmSemEnt' => $mod === 'CPM' && !($entL > 0), 'cob' => $cob, 'desc' => $desc, 'formato_id' => $d ? (int) $d['id'] : null, 'sigla' => Catalogo::sigla($l['s']),
@@ -401,7 +424,13 @@ final class CalculadoraPi
             $ck('P03', 'Cotas disponíveis no projeto', array_filter($prj, fn ($x) => $x['excede']) ? 'ERRO' : 'OK', 'Quantidade maior que as cotas ainda disponíveis.', 's5');
             $ck('P04', 'Projeto válido para a empresa desta PI', array_filter($prj, fn ($x) => $x['outroVeic']) ? 'ERRO' : 'OK', 'Esse projeto não vale para esta empresa: veja em Projetos onde ele pode ser vendido.', 's5');
         }
-        $projBlock = (bool) array_filter($prj, fn ($x) => $x['venc'] || $x['excede'] || $x['outroVeic']);
+        $semEstoque = array_values(array_filter($dig, fn ($x) => !empty($x['estoque']['excede'])));
+        if (array_filter($dig, fn ($x) => $x['estoque'] !== null)) {
+            $ck('P05', 'Cotas livres nos formatos digitais no período', $semEstoque ? 'ERRO' : 'OK',
+                $semEstoque ? 'Sem cota livre: ' . implode('; ', array_map(fn ($x) => "{$x['sigla']} em {$x['estoque']['cheios']} ({$x['estoque']['cap']} cota(s) no total)", $semEstoque))
+                    . '. Escolha dias livres ou diminua a quantidade.' : 'Cotas do formato disponíveis no período.', 's5');
+        }
+        $projBlock = (bool) array_filter($prj, fn ($x) => $x['venc'] || $x['excede'] || $x['outroVeic']) || (bool) $semEstoque;
 
         // RN-41: bonificação, preço manual ou desconto acima do livre (DESCONTO_LIVRE_PCT, por linha) exigem aprovação do gestor
         $manuais = [];
