@@ -215,11 +215,12 @@ final class PiController extends Controller
             'pat' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'mes' => $x['mes'], 'dias' => $x['dias'], 'esq' => $x['esq'], 'n' => $x['n'], 'cot' => $x['cot'], 'valor' => $x['valor'], 'vin' => $x['vin'], 'vins' => $x['vins'],
                 'total' => $x['total'], 'semPreco' => $x['semPreco']], $R['pat']),
             'dig' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'mod' => $x['mod'], 'unit' => $x['unit'], 'qtd' => $x['qtd'], 'ent' => $x['ent'], 'dias' => $x['dias'], 'meses' => $x['meses'],
-                'mdet' => $x['mdet'], 'tab' => $x['tab'], 'total' => $x['total'], 'semPreco' => $x['semPreco'], 'cpmSemEnt' => $x['cpmSemEnt'], 'formato' => $x['formato']], $R['dig']),
+                'mdet' => $x['mdet'], 'tab' => $x['tab'], 'total' => $x['total'], 'semPreco' => $x['semPreco'], 'cpmSemEnt' => $x['cpmSemEnt'], 'formato' => $x['formato'], 'estoque' => $x['estoque'] ?? null], $R['dig']),
             'avi' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'unit' => $x['unit'], 'cmcol' => $x['cmcol'], 'pub' => $x['pub'], 'tab' => $x['tab'], 'total' => $x['total'], 'semPreco' => $x['semPreco']], $R['avi']),
             'prj' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'cota' => $x['cota'], 'q' => $x['q'], 'unit' => $x['unit'], 'tab' => $x['tab'], 'total' => $x['total'], 'disp' => $x['disp'],
                 'venc' => $x['venc'], 'excede' => $x['excede'], 'outroVeic' => $x['outroVeic'], 'semCota' => $x['semCota'], 'ate' => $x['ate']], $R['prj']),
             'mult' => $R['mult'] ?? [],
+            'poup' => $R['poup'] ?? null, 'poupBlock' => $R['poupBlock'] ?? false,
             'T' => $R['T'], 'C' => $R['C'], 'pend' => $R['pend'], 'pecas' => $R['pecas'] ?? [], 'needGs' => $R['needGs'], 'aprovacao' => $R['aprovacao'], 'conflitos' => $R['conflitos'] ?? [], 'executivo' => $R['executivo'] ?? null,
         ];
     }

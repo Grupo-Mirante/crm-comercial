@@ -68,6 +68,9 @@ final class PiService
             ProjetoService::ativos(),
             ProjetoService::ocupadasFn($piIds, $reservaId),
             AprovacaoService::verificador($rascunhoId, $piIds),
+            null,
+            EstoqueCotasService::ocupadasFn($piIds, $reservaId),
+            PoupancaService::saldoFn($piIds),
         );
     }
 
@@ -199,6 +202,7 @@ final class PiService
 
             // RN-34 — trava as cotas pedidas e recalcula com as vendas e reservas atualizadas
             ProjetoService::travarCotas(array_map(fn ($l) => (int) ($l['cota'] ?? 0), $S['prj']));
+            EstoqueCotasService::travar($vid, $S['dig']);
             $piIdsExcluir = array_map(fn ($p) => (int) $p['id'], array_values($proprias));
             if ($subst) {
                 $piIdsExcluir[] = (int) $subst['id']; // RN-56: as cotas da antiga passam para a nova sem conflito
@@ -210,6 +214,10 @@ final class PiService
                     $reservaId = null;
                     $S['f']['res'] = '';
                 }
+            }
+            // Poupança de mídia: trava o saldo do cliente (duas PIs ao mesmo tempo não usam o mesmo saldo)
+            if ($docPoup = PoupancaService::documento((string) ($S['f']['cli_cnpj'] ?? ''))) {
+                PoupancaService::travar($docPoup);
             }
             $ctx = self::contexto($piIdsExcluir, $reservaId, $rascunhoId);
             $calc = new CalculadoraPi($ctx);
@@ -223,6 +231,11 @@ final class PiService
             }
             if ($msg = CalculadoraPi::erroDiasSemExibicao($R)) {
                 throw new BusinessException($msg, 'dias_sem_exibicao');
+            }
+            if ($R['poupBlock']) {
+                $sd = $R['poup']['saldo'];
+                throw new BusinessException('Venda bloqueada: o saldo da poupança de mídia ' . $R['poup']['ano'] . ' do cliente é ' . moeda(max(0, $sd['saldo']))
+                    . ' e esta PI é de ' . moeda($R['T']['neg']) . '. Reduza a PI ou marque "Venda fora da poupança" (cobrança à parte).', 'poupanca_sem_saldo');
             }
 
             // RN-03/RN-04/RN-17 — numeração (uma por PI mensal na TV)
@@ -283,7 +296,7 @@ final class PiService
             foreach ($partes as $s) {
                 $Rp = $calc->calcular($s);
                 $old = $proprias[$s['f']['num']] ?? null;
-                $gravadas[] = self::gravarParte($S, $s, $Rp, $old, $exec, $clienteId, $agenciaId, $grupoId, $reservaId, $subst);
+                $gravadas[] = self::gravarParte($S, $s, $Rp, $old, $exec, $clienteId, $agenciaId, $grupoId, $reservaId, $subst, $R['poup']);
             }
             $ids = array_map(fn ($g) => $g['id'], $gravadas);
 
@@ -323,9 +336,10 @@ final class PiService
      * @param array<string,mixed>|null $old registro anterior (geração de novo)
      * @param array<string,mixed> $exec
      * @param array<string,mixed>|null $subst
+     * @param array<string,mixed>|null $poup poupança de mídia da campanha inteira (modo e ano valem para todas as PIs mensais)
      * @return array<string,mixed>
      */
-    private static function gravarParte(array $S, array $s, array $R, ?array $old, array $exec, ?int $clienteId, ?int $agenciaId, ?int $grupoId, ?int $reservaId, ?array $subst): array
+    private static function gravarParte(array $S, array $s, array $R, ?array $old, array $exec, ?int $clienteId, ?int $agenciaId, ?int $grupoId, ?int $reservaId, ?array $subst, ?array $poup = null): array
     {
         $f = $s['f'];
         $T = $R['T'];
@@ -389,8 +403,13 @@ final class PiService
             'grp' => round($T['grp'], 5), 'impactos' => (int) $T['imp'], 'cpm' => round($T['cpm'], 2), 'qtd_pendencias' => $pend,
             'pendencias' => json_encode(array_values(array_filter($R['C'], fn ($c) => $c['st'] !== 'OK')), JSON_UNESCAPED_UNICODE),
             'situacao' => $situacao, 'reserva_id' => $reservaId, 'estado_formulario' => json_encode($S, JSON_UNESCAPED_UNICODE),
+            'poupanca' => $poup['modo'] ?? null, 'poupanca_ano' => !empty($poup['modo']) ? (int) $poup['ano'] : null,
+            'poupanca_mensal' => ($poup['modo'] ?? null) === 'contratacao' ? $poup['mensal'] : null, 'poupanca_meses' => ($poup['modo'] ?? null) === 'contratacao' ? (int) $poup['meses'] : null,
             'snapshot' => json_encode($snapshot, JSON_UNESCAPED_UNICODE), 'updated_by' => Auth::id(),
         ];
+        if (($poup['modo'] ?? null) === 'consumo') {
+            $dados['forma_pagamento'] = 'Poupança de mídia';
+        }
         if (in_array($situacao, ['Enviada', 'Corrigida'], true) && empty($old['enviada_em'])) {
             $dados['enviada_em'] = $agora;
             $dados['fora_do_prazo'] = self::foraDoPrazo($s, $R) ? 1 : 0;

@@ -53,6 +53,14 @@ $modoTxt = ['nova' => '', 'edicao' => 'Alterando a PI ' . ($b['piNumero'] ?? '')
                         <div class="col-md-3"><label class="form-label" for="numIn">Nº da PI</label><input class="form-control fw-bold" id="numIn" readonly placeholder="gerado ao gerar a PI"></div>
                         <div class="col-md-2"><?= $lab('rp', 'Nº do RP') . $inp('rp') ?></div>
                         <div class="col-md-4"><label class="form-label" for="emissora">Empresa emissora</label><input class="form-control" id="emissora" readonly></div>
+                        <div class="col-md-8"><label class="form-label" for="f_poup"><i class="bi bi-piggy-bank"></i> Poupança de mídia</label>
+                            <select class="form-select" data-f="poup" id="f_poup">
+                                <option value="">Venda normal (abate da poupança se o cliente tiver uma no ano)</option>
+                                <option value="contratacao">PI de poupança de mídia: o cliente deposita um valor, sem escolher mídia</option>
+                                <option value="fora">Venda fora da poupança (cobrança à parte)</option>
+                            </select></div>
+                        <div class="col-md-4" id="poupMensalBox" hidden><label class="form-label" for="f_poup_mensal">Valor por mês (R$) <span class="req">*</span></label><input class="form-control" data-f="poup_mensal" id="f_poup_mensal" type="number" min="0" step="0.01"></div>
+                        <div class="col-12" id="poupInfo"></div>
                     </div>
                 </div></section>
 

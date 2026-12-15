@@ -27,6 +27,8 @@ return [
     ]],
     ['grupo' => 'Gestão', 'itens' => [
         ['rotulo' => 'Relatórios', 'icone' => 'bar-chart-line', 'url' => '/relatorios', 'perm' => 'relatorios.ver'],
+        ['rotulo' => 'Faturamento possível', 'icone' => 'graph-up-arrow', 'url' => '/faturamento-possivel', 'perm' => 'faturamento_possivel.ver'],
+        ['rotulo' => 'Poupança de mídia', 'icone' => 'piggy-bank', 'url' => '/poupancas', 'perm' => 'poupanca.ver'],
         ['rotulo' => 'Usuários', 'icone' => 'people', 'url' => '/usuarios', 'perm' => 'usuarios.ver'],
         ['rotulo' => 'Permissões', 'icone' => 'shield-lock', 'url' => '/permissoes', 'perm' => 'permissoes.gerenciar'],
         ['rotulo' => 'Tabelas e veículos', 'icone' => 'sliders', 'url' => '/cadastros', 'perm' => 'cadastros.gerenciar'],

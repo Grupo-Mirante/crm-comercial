@@ -17,7 +17,8 @@ use App\Services\Calculo\ContextoCalculo;
  *        exige veículo, cliente e ao menos uma linha
  *  RN-66 cota reservada sai da disponibilidade dos outros na hora, com as mesmas travas da venda (prazo, empresa, saldo)
  *  RN-67 vale 24 horas a partir de quando foi feita; atualizar não renova o prazo
- *  RN-68 espaço reservado por outro vendedor aparece como AVISO (não bloqueia: não há limite de capacidade por programa)
+ *  RN-68 espaço reservado por outro vendedor aparece como AVISO (não bloqueia: não há limite de capacidade por programa);
+ *        formato digital mensal com cotas por mês (migration 005) tem estoque: a reserva ocupa as cotas e bloqueia quando acabam
  *  RN-69 gerar a PI converte a reserva em venda; o dono pode liberar antes
  *  RN-70 lista de reservas ativas; só o dono abre ou libera (e o administrador, para casos de afastamento — decisão Q10)
  */
@@ -49,7 +50,9 @@ final class ReservaService
         return Database::transaction(function () use ($S, $f, $vid, $existente, $rascunhoId) {
             $cotas = array_map(fn ($l) => (int) ($l['cota'] ?? 0), $S['prj']);
             ProjetoService::travarCotas($cotas);
-            $ctx = new ContextoCalculo(new Catalogo(), ProjetoService::ativos(), ProjetoService::ocupadasFn([], $existente ? (int) $existente['id'] : null));
+            EstoqueCotasService::travar($vid, $S['dig']);
+            $resAtual = $existente ? (int) $existente['id'] : null;
+            $ctx = new ContextoCalculo(new Catalogo(), ProjetoService::ativos(), ProjetoService::ocupadasFn([], $resAtual), null, null, EstoqueCotasService::ocupadasFn([], $resAtual));
             $R = (new CalculadoraPi($ctx))->calcular($S);
             $itens = self::itens($S, $R);
             if (!$itens) {
