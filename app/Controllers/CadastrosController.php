@@ -460,6 +460,10 @@ final class CadastrosController extends Controller
             'visibilidade_pct' => $r->str('visibilidade_pct') !== '' ? valor_decimal($r->str('visibilidade_pct')) : null,
             'dispositivo' => $r->str('dispositivo') ?: null, 'local_pagina' => $r->str('local_pagina') ?: null, 'observacao' => $r->str('observacao') ?: null,
             'publicidade_legal' => $modelo === 'cm/col' ? 1 : 0, 'ativo' => $r->str('ativo') === '1' ? 1 : 0,
+            // cotas à venda (migrations 005 e 007): trava a venda nas PIs e alimenta o Faturamento possível
+            'cotas_mes' => $r->str('cotas_mes') !== '' ? (int) preg_replace('/\D/', '', $r->str('cotas_mes')) : null,
+            'cotas_por' => $modelo !== 'Mensal' && $r->str('cotas_por') === 'dia' ? 'dia' : 'mes',
+            'valor_cota_ref' => $r->str('valor_cota_ref') !== '' ? round(valor_decimal($r->str('valor_cota_ref')), 2) : null,
         ];
         $e = [];
         if (!$v || $v['tipo'] !== 'Digital') {
@@ -477,6 +481,9 @@ final class CadastrosController extends Controller
         }
         if ($d['nome'] === '') {
             $e['nome'] = 'Informe o nome do formato.';
+        }
+        if ($d['cotas_mes'] !== null && $d['cotas_mes'] > 9999) {
+            $e['cotas_mes'] = 'Informe de 0 a 9999 cotas (ou deixe vazio).';
         }
         $pecas = [];
         try {

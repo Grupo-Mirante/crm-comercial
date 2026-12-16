@@ -237,27 +237,48 @@ final class CalculadoraPi
             }
             $desc = self::num($l['desc'] ?? 0);
             $total = $tabv === null ? 0.0 : (($cob === 'Bonificado' || $cob === 'Incluso no pacote') ? 0.0 : $tabv * (1 - $desc / 100));
-            // Estoque das cotas do formato (migration 005): cada dia do período tem "cotas por mês" cotas ao mesmo tempo
+            // Estoque das cotas do formato (migrations 005 e 007): mensal = cotas ao mesmo tempo em cada dia;
+            // unidade/diária/pacote = limite por dia ou por mês, com a quantidade espalhada pelos dias do período
             $est = null;
-            if ($d && $mod === 'Mensal' && ($d['cotas_mes'] ?? null) !== null && $a && $b && $b >= $a) {
+            if ($d && $mod !== 'CPM' && ($d['cotas_mes'] ?? null) !== null && $a && $b && $b >= $a) {
                 $fid = (int) $d['id'];
                 $cap = (int) $d['cotas_mes'];
-                $pede = (int) ceil($qtd);
                 $iniIso = Calendario::iso($a);
                 $fimIso = Calendario::iso($b);
-                $occ = $this->ctx->estoque($fid, $iniIso, $fimIso);
-                $livreMin = $cap;
+                $diasLinha = \App\Services\EstoqueCotasService::dias($iniIso, $fimIso);
+                $por = $mod === 'Mensal' ? 'simultaneas' : (($d['cotas_por'] ?? 'mes') === 'dia' ? 'dia' : 'mes');
+                $pedeDia = $mod === 'Mensal' ? (float) ceil($qtd) : $qtd / count($diasLinha);
+                $livreMin = (float) $cap;
                 $cheios = [];
-                foreach (\App\Services\EstoqueCotasService::dias($iniIso, $fimIso) as $dia) {
-                    $usadas = ($occ[$dia] ?? 0) + ($minhas[$fid][$dia] ?? 0);
-                    $livreMin = min($livreMin, max(0, $cap - $usadas));
-                    if ($usadas + $pede > $cap) {
-                        $cheios[] = $dia;
+                if ($por !== 'mes') {
+                    $occ = $this->ctx->estoque($fid, $iniIso, $fimIso);
+                    foreach ($diasLinha as $dia) {
+                        $usadas = ($occ[$dia] ?? 0) + ($minhas[$fid][$dia] ?? 0);
+                        $livreMin = min($livreMin, max(0.0, $cap - $usadas));
+                        if ($usadas + $pedeDia > $cap + 1e-6) {
+                            $cheios[] = $dia;
+                        }
                     }
-                    $minhas[$fid][$dia] = ($minhas[$fid][$dia] ?? 0) + $pede;
+                } else {
+                    foreach (Calendario::mesesDoPeriodo($iniIso, $fimIso) as $M) {
+                        $occ = $this->ctx->estoque($fid, $M['start'], $M['end']);
+                        $usadas = array_sum($occ);
+                        $pedeMes = 0.0;
+                        foreach (\App\Services\EstoqueCotasService::dias($M['start'], $M['end']) as $dia) {
+                            $usadas += $minhas[$fid][$dia] ?? 0;
+                            $pedeMes += in_array($dia, $diasLinha, true) ? $pedeDia : 0;
+                        }
+                        $livreMin = min($livreMin, max(0.0, $cap - $usadas));
+                        if ($usadas + $pedeMes > $cap + 1e-6) {
+                            $cheios[] = $M['short'];
+                        }
+                    }
                 }
-                $est = ['cap' => $cap, 'pede' => $pede, 'livres' => $livreMin, 'excede' => (bool) $cheios,
-                    'cheios' => $cheios ? \App\Services\EstoqueCotasService::faixas($cheios) : ''];
+                foreach ($diasLinha as $dia) {
+                    $minhas[$fid][$dia] = ($minhas[$fid][$dia] ?? 0) + $pedeDia;
+                }
+                $est = ['cap' => $cap, 'por' => $por, 'livres' => (int) floor($livreMin + 1e-6), 'excede' => (bool) $cheios,
+                    'cheios' => !$cheios ? '' : ($por === 'mes' ? implode(', ', $cheios) : \App\Services\EstoqueCotasService::faixas($cheios))];
             }
             $dig[] = ['li' => $li, 'l' => $l, 'nome' => $d ? (string) $d['nome'] : 'Sigla não cadastrada', 'mes' => '', 'mod' => $mod, 'estoque' => $est, 'unit' => $unit, 'qtd' => $qtd, 'ent' => $ent,
                 'dias' => $dias, 'meses' => $meses, 'mdet' => $mdet, 'ini' => $a ? Calendario::iso($a) : '', 'fim' => $b ? Calendario::iso($b) : '',
@@ -464,7 +485,8 @@ final class CalculadoraPi
         $semEstoque = array_values(array_filter($dig, fn ($x) => !empty($x['estoque']['excede'])));
         if (array_filter($dig, fn ($x) => $x['estoque'] !== null)) {
             $ck('P05', 'Cotas livres nos formatos digitais no período', $semEstoque ? 'ERRO' : 'OK',
-                $semEstoque ? 'Sem cota livre: ' . implode('; ', array_map(fn ($x) => "{$x['sigla']} em {$x['estoque']['cheios']} ({$x['estoque']['cap']} cota(s) no total)", $semEstoque))
+                $semEstoque ? 'Sem cota livre: ' . implode('; ', array_map(fn ($x) => "{$x['sigla']} em {$x['estoque']['cheios']} (" . match ($x['estoque']['por']) {
+                    'dia' => "limite de {$x['estoque']['cap']} por dia", 'mes' => "limite de {$x['estoque']['cap']} por mês", default => "{$x['estoque']['cap']} cota(s) no total" } . ')', $semEstoque))
                     . '. Escolha dias livres ou diminua a quantidade.' : 'Cotas do formato disponíveis no período.', 's5');
         }
         $projBlock = (bool) array_filter($prj, fn ($x) => $x['venc'] || $x['excede'] || $x['outroVeic']) || (bool) $semEstoque;

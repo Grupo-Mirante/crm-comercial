@@ -1102,3 +1102,21 @@ CREATE TABLE poupanca_residuos (
     CONSTRAINT fk_pr_decisor     FOREIGN KEY (decidido_por) REFERENCES usuarios (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Revalidação do saldo da poupança de mídia para o ano seguinte';
 
+-- >>> 007_cotas_por_dia.sql
+-- =====================================================================
+-- CRM Comercial · Grupo Mirante de Comunicação
+-- Migration 007 — limite de cotas por dia ou por mês nos formatos avulsos
+-- MySQL 8.0+ · InnoDB · utf8mb4
+--
+-- Formatos mensais (Maxiboard, Billboard…): "cotas" continua sendo quantas cotas existem ao mesmo tempo.
+-- Formatos por unidade, diária ou pacote (ex.: Publieditorial 24h) passam a escolher como o limite vale:
+--   dia = no máximo N por dia (ex.: 5 publieditoriais por dia) · mes = no máximo N no mês inteiro.
+-- O limite trava a venda nas PIs e alimenta o Faturamento possível (por dia: N × dias do mês).
+-- =====================================================================
+
+SET NAMES utf8mb4;
+
+ALTER TABLE formatos_midia
+    ADD COLUMN cotas_por ENUM('mes','dia') NOT NULL DEFAULT 'mes'
+        COMMENT 'Formatos não mensais: o limite de cotas vale por dia ou por mês' AFTER cotas_mes;
+
