@@ -54,7 +54,7 @@ abstract class TestCase extends Base
      */
     protected function estadoBase(string $prefixo, array $f = []): array
     {
-        $tab = ['TV' => 'MA1', 'FM' => 'LOC', 'NEWS' => 'LOC', 'G1' => 'MA', 'IMI' => 'MA'][$prefixo];
+        $tab = ['TV' => 'MA1', 'FM' => 'LOC', 'NEWS' => 'LOC', 'G1' => 'MA', 'IMI' => 'MA', 'DAI' => 'MA'][$prefixo];
         return ['f' => array_merge([
             'veic' => $this->veiculo($prefixo), 'tab' => $tab, 'tipo' => 'Nova', 'exec' => 'Executivo de Teste', 'mat' => 'E001', 'gestor' => 'Gerente de Teste', 'emissao' => date('Y-m-d'), 'venda' => 'Direta',
             'cli_razao' => 'Cliente Teste Comércio Ltda.', 'cli_cnpj' => '11.222.333/0001-81', 'cli_end' => 'Rua de Teste, 100', 'cli_cid' => 'São Luís', 'cli_uf' => 'MA',

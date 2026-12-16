@@ -61,6 +61,9 @@ final class GeradorExcelTest extends TestCase
             case 'G1':
                 $S['dig'] = [['s' => 'G1PAT', 'ini' => '2026-12-01', 'fim' => '2026-12-15'], ['s' => 'G1BB', 'ent' => 100000]];
                 break;
+            case 'DAI':
+                $S['dig'] = [['s' => 'DAI30', 'ent' => 12200, 'seg' => 'Classes CDE · Ambos os sexos · 30+']];
+                break;
             case 'IMI':
                 $S['avi'] = [['s' => 'IBAL', 'mat' => 'Balanço', 'col' => 2, 'cm' => 10, 'pub' => 1]];
                 $S['dig'] = [['s' => 'IPOST', 'qtd' => 2]];
@@ -74,7 +77,7 @@ final class GeradorExcelTest extends TestCase
     public function testFluxoPelaApiRascunhoCalculoGeracaoEExcelDosCincoVeiculos(): void
     {
         $this->entrar('teste.exec');
-        foreach (['TV', 'FM', 'NEWS', 'G1', 'IMI'] as $pf) {
+        foreach (['TV', 'FM', 'NEWS', 'G1', 'IMI', 'DAI'] as $pf) {
             $S = $this->estado($pf);
             $r = $this->req('POST', '/api/rascunhos', ['estado' => $S]);
             self::assertSame(200, $r->status(), $r->body());
@@ -144,8 +147,8 @@ final class GeradorExcelTest extends TestCase
             self::assertSame('application/pdf', $pdf->headers()['Content-Type']);
             self::assertStringContainsString($nomePdf, $pdf->headers()['Content-Disposition']);
         }
-        self::assertSame(5, (int) Database::value("SELECT COUNT(*) FROM logs_auditoria WHERE acao = 'pi_excel'"));
-        self::assertSame(5, (int) Database::value("SELECT COUNT(*) FROM logs_auditoria WHERE acao = 'pi_pdf'"));
+        self::assertSame(6, (int) Database::value("SELECT COUNT(*) FROM logs_auditoria WHERE acao = 'pi_excel'"));
+        self::assertSame(6, (int) Database::value("SELECT COUNT(*) FROM logs_auditoria WHERE acao = 'pi_pdf'"));
     }
 
     public function testRascunhoComPendenciaGeraArquivoRascunho(): void

@@ -12,7 +12,8 @@ use App\Services\Calculo\Catalogo;
 /**
  * Faturamento possível por veículo e mês (migration 005).
  *
- *  possível        = cotas à venda no mês × valor da cota (preço de tabela do ano, ou valor de referência)
+ *  possível        = cotas à venda no mês × valor da cota (preço de tabela do ano, ou valor de referência);
+ *                    limite por dia (migration 007) = limite × dias do mês
  *  faturado        = valor negociado das PIs aprovadas (Aprovada … Faturada/Encerrada) que ocupam o mês
  *  em conferência  = valor negociado das PIs enviadas e ainda não aprovadas (Enviada, Devolvida, Corrigida)
  *  falta faturar   = cotas livres × valor da cota (livres = cotas − aprovadas − em conferência)
@@ -92,7 +93,7 @@ final class FaturamentoPossivelService
             foreach ($cat->formatos($veiculoId, $ano) as $f) {
                 $precos[(int) $f['id']] = $f['preco'];
             }
-            foreach (Database::all('SELECT id, sigla, nome, modelo, categoria, observacao, cotas_mes, valor_cota_ref FROM formatos_midia
+            foreach (Database::all('SELECT id, sigla, nome, modelo, categoria, observacao, cotas_mes, cotas_por, valor_cota_ref FROM formatos_midia
                                      WHERE veiculo_id = ? AND ativo = 1 AND publicidade_legal = 0 ORDER BY categoria, nome', [$veiculoId]) as $f) {
                 $out[] = self::linhaInventario('formato', $f, $precos[(int) $f['id']] ?? null);
             }
@@ -103,7 +104,7 @@ final class FaturamentoPossivelService
             foreach ($cat->programas($veiculoId, $ano) as $p) {
                 $precos[(int) $p['id']] = $tab !== null ? ($p['p'][$tab] ?? null) : null;
             }
-            foreach (Database::all("SELECT id, sigla, nome, 'Patrocínio' AS modelo, 'Patrocínio' AS categoria, faixa_horaria AS observacao, cotas_mes, valor_cota_ref
+            foreach (Database::all("SELECT id, sigla, nome, 'Patrocínio' AS modelo, 'Patrocínio' AS categoria, faixa_horaria AS observacao, cotas_mes, 'mes' AS cotas_por, valor_cota_ref
                                       FROM programas WHERE veiculo_id = ? AND ativo = 1 ORDER BY nome", [$veiculoId]) as $p) {
                 if (isset($precos[(int) $p['id']]) || $p['cotas_mes'] !== null) {
                     $out[] = self::linhaInventario('programa', $p, $precos[(int) $p['id']] ?? null);
@@ -121,6 +122,8 @@ final class FaturamentoPossivelService
             'tipo' => $tipo, 'id' => (int) $r['id'], 'sigla' => (string) $r['sigla'], 'nome' => (string) $r['nome'], 'modelo' => (string) $r['modelo'],
             'categoria' => (string) ($r['categoria'] ?? ''), 'observacao' => (string) ($r['observacao'] ?? ''),
             'cotas' => $r['cotas_mes'] !== null ? (int) $r['cotas_mes'] : null,
+            // por dia só vale para formatos não mensais (unidade, diária, pacote), ex.: 5 publieditoriais por dia
+            'por' => $r['modelo'] !== 'Mensal' && $tipo === 'formato' && ($r['cotas_por'] ?? 'mes') === 'dia' ? 'dia' : 'mes',
             'valor_tabela' => $precoTabela, 'valor_ref' => $ref, 'valor' => $ref ?? $precoTabela,
         ];
     }
@@ -143,6 +146,10 @@ final class FaturamentoPossivelService
         $itens = [];
         foreach (self::inventario($veiculoId, $mes) as $i) {
             if ($i['cotas'] !== null && $i['cotas'] > 0) {
+                $i['limite'] = $i['cotas'];
+                if ($i['por'] === 'dia') {
+                    $i['cotas'] *= $M['days']; // 5 por dia em dezembro = 155 no mês
+                }
                 $itens[$i['tipo'] . ':' . $i['id']] = $i + ['vendidas' => 0.0, 'em_conf_qtd' => 0.0, 'faturado' => 0.0, 'em_conferencia' => 0.0];
             }
         }
@@ -230,20 +237,22 @@ final class FaturamentoPossivelService
     }
 
     /**
-     * Grava as cotas por mês e o valor de referência dos itens do veículo.
+     * Grava as cotas, se o limite vale por dia ou por mês e o valor de referência dos itens do veículo.
      * @param array<string,mixed> $cotas  ['formato' => [id => n], 'programa' => [id => n]] (vazio = fora do cálculo)
      * @param array<string,mixed> $valores mesmo formato, com o valor de referência (vazio = preço da tabela)
+     * @param array<string,mixed> $por     ['formato' => [id => 'dia'|'mes']] (formatos não mensais)
      * @return int itens alterados
      */
-    public static function salvarCotas(int $veiculoId, array $cotas, array $valores): int
+    public static function salvarCotas(int $veiculoId, array $cotas, array $valores, array $por = []): int
     {
         $alterados = 0;
-        Database::transaction(function () use ($veiculoId, $cotas, $valores, &$alterados) {
+        Database::transaction(function () use ($veiculoId, $cotas, $valores, $por, &$alterados) {
             foreach (['formato' => 'formatos_midia', 'programa' => 'programas'] as $tipo => $tabela) {
                 $ids = array_unique(array_merge(array_keys((array) ($cotas[$tipo] ?? [])), array_keys((array) ($valores[$tipo] ?? []))));
                 foreach ($ids as $id) {
                     $id = (int) $id;
-                    $antes = Database::first("SELECT id, sigla, nome, cotas_mes, valor_cota_ref FROM {$tabela} WHERE id = ? AND veiculo_id = ?", [$id, $veiculoId]);
+                    $colPor = $tipo === 'formato' ? ', modelo, cotas_por' : '';
+                    $antes = Database::first("SELECT id, sigla, nome, cotas_mes, valor_cota_ref{$colPor} FROM {$tabela} WHERE id = ? AND veiculo_id = ?", [$id, $veiculoId]);
                     if (!$antes) {
                         continue;
                     }
@@ -257,14 +266,18 @@ final class FaturamentoPossivelService
                         throw new BusinessException("Valor de referência de {$antes['sigla']} não pode ser negativo.");
                     }
                     $d = ['cotas_mes' => $c !== '' ? (int) $c : null, 'valor_cota_ref' => $valor !== null ? round($valor, 2) : null];
+                    if ($tipo === 'formato') {
+                        $d['cotas_por'] = $antes['modelo'] !== 'Mensal' && ($por[$tipo][$id] ?? $antes['cotas_por']) === 'dia' ? 'dia' : 'mes';
+                    }
                     $mudou = ($antes['cotas_mes'] === null ? null : (int) $antes['cotas_mes']) !== $d['cotas_mes']
-                        || ($antes['valor_cota_ref'] === null ? null : round((float) $antes['valor_cota_ref'], 2)) !== $d['valor_cota_ref'];
+                        || ($antes['valor_cota_ref'] === null ? null : round((float) $antes['valor_cota_ref'], 2)) !== $d['valor_cota_ref']
+                        || ($tipo === 'formato' && $antes['cotas_por'] !== $d['cotas_por']);
                     if (!$mudou) {
                         continue;
                     }
                     Database::update($tabela, $d, ['id' => $id]);
                     Auditoria::registrar('cotas_mes_alteradas', $tipo, $id, "Cotas à venda por mês: {$antes['sigla']} — {$antes['nome']}",
-                        ['cotas_mes' => $antes['cotas_mes'], 'valor_cota_ref' => $antes['valor_cota_ref']], $d);
+                        array_intersect_key($antes, $d), $d);
                     $alterados++;
                 }
             }

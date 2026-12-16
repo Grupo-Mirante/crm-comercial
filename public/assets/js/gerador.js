@@ -180,9 +180,10 @@
             h += `<button class="btn btn-light btn-sm mb-2" type="button" data-add="pat"><i class="bi bi-plus"></i> Patrocínio</button>`;
         }
         if (+v.dig) {
+            h += `<datalist id="dlSegDai">${(B.listas['Segmentação (Globo DAI)'] || []).map(x => `<option value="${esc(x.replace(/^[^:]+: /, ''))}">${esc(x.split(':')[0])}</option>`).join('')}</datalist>`;
             h += `<div class="gm-sub">Patrocínio e mídia digital <small>mensal = proporcional aos dias de cada mês · CPM = por mil impressões</small></div>`;
             S.dig.forEach((l, i) => {
-                const d = fmtD(l.s, false), cpm = d && d.mod === 'CPM';
+                const d = fmtD(l.s, false), cpm = d && d.mod === 'CPM', dai = d && d.cat === 'Globo DAI';
                 const qlab = !d ? 'Qtd' : cpm ? 'Impressões' : { Mensal: 'Cotas', 'Diária': 'Diárias', Unidade: 'Quantidade', Pacote: 'Pacotes' }[d.mod] || 'Qtd';
                 h += `<div class="gm-line" id="lg${i}"><div class="row g-2 align-items-end">
                     ${fld('col-md-5', 'Formato (sigla — nome)', sigInput('dig', i, l, 'dlD', d))}
@@ -191,6 +192,7 @@
                     ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('dig', i, 'desc', l.desc, 'type="number" min="0" max="100"'))}
                     ${fld('col-6 col-md-2', cpm ? 'CPM manual' : 'Preço manual', inp('dig', i, 'man', l.man, 'type="number" min="0" step="0.01" placeholder="tabela"'))}
                     ${fld('col-6 col-md-2', 'Início', inp('dig', i, 'ini', l.ini || S.f.ini, 'type="date"'))}${fld('col-6 col-md-2', 'Fim', inp('dig', i, 'fim', l.fim || S.f.fim, 'type="date"'))}
+                    ${dai ? fld('col-md-6', 'Segmentação', inp('dig', i, 'seg', l.seg, 'list="dlSegDai" maxlength="200" placeholder="ex.: Ambos os gêneros · 35–59 anos · Saúde e Bem-estar"')) : ''}
                     ${fld('col-md-6', 'Observação', inp('dig', i, 'obs', l.obs))}${delBtn('dig', i)}</div>
                     <div class="info" id="gi${i}"></div></div>`;
             });
@@ -305,7 +307,7 @@
                 ? `<span><b>${esc(x.nome)}</b>${x.mes ? ' · ' + esc(x.mes) : ''}</span><span>${x.vin ? 'vinheta de ' + x.vin + '"' : 'sem vinheta na praça'}</span><span>${x.valor != null ? 'cota R$ ' + brl(x.valor / x.cot) + ' × ' + x.cot : '<span class="bad">sem preço nesta praça — informe o preço manual</span>'}</span><span>total <b>R$ ${brl(x.total)}</b></span>`
                 : `<span><b>${esc(x.nome)}</b>${x.mes ? ' · ' + esc(x.mes) : ''}</span><span>esquema ${x.esq.map((n, k) => n ? n + ' ' + ['30"', '60"', 'vinh.', 'flash', 'test.', 'entrev.'][k] : '').filter(Boolean).join(' + ') || '—'}</span><span><b>${num(x.n)}</b> inserções</span><span>${x.valor != null ? 'cota R$ ' + brl(x.valor / x.cot) + ' × ' + x.cot : '<span class="bad">sem preço de cota</span>'}</span><span>total <b>R$ ${brl(x.total)}</b></span>`; });
         (R.dig || []).forEach(x => { const el = $('#gi' + x.li); if (!el) return;
-            el.innerHTML = x.nome === 'Sigla não cadastrada' ? '<span class="bad">sigla não cadastrada</span>' : `<span><b>${esc(x.nome)}</b> · ${esc(x.mod)}</span>${x.mod === 'Mensal' ? `<span>${num(x.dias)} dia(s) · ${esc((x.mdet || []).join(' + '))} = ${num(x.meses, 4)} mês</span>` : ''}${x.estoque ? (x.estoque.excede ? `<span class="bad">sem cota livre em ${esc(x.estoque.cheios)} (${x.estoque.cap} no total)</span>` : `<span>${x.estoque.livres} de ${x.estoque.cap} cota(s) livre(s) no período</span>`) : ''}<span>${x.unit != null ? (x.mod === 'CPM' ? 'CPM R$ ' : 'R$ ') + brl(x.unit) : '<span class="bad">sob consulta — informe o preço manual</span>'}</span>${x.cpmSemEnt ? '<span class="bad">informe as impressões</span>' : ''}<span>tabela R$ ${brl(x.tab)} · total <b>R$ ${brl(x.total)}</b></span>`; });
+            el.innerHTML = x.nome === 'Sigla não cadastrada' ? '<span class="bad">sigla não cadastrada</span>' : `<span><b>${esc(x.nome)}</b> · ${esc(x.mod)}</span>${x.mod === 'Mensal' ? `<span>${num(x.dias)} dia(s) · ${esc((x.mdet || []).join(' + '))} = ${num(x.meses, 4)} mês</span>` : ''}${x.estoque ? (() => { const lim = x.estoque.por === 'dia' ? ' por dia' : (x.estoque.por === 'mes' ? ' no mês' : ''); return x.estoque.excede ? `<span class="bad">sem cota livre em ${esc(x.estoque.cheios)} (limite de ${x.estoque.cap}${lim})</span>` : `<span>${x.estoque.livres} de ${x.estoque.cap} livre(s)${lim || ' no período'}</span>`; })() : ''}<span>${x.unit != null ? (x.mod === 'CPM' ? 'CPM R$ ' : 'R$ ') + brl(x.unit) : '<span class="bad">sob consulta — informe o preço manual</span>'}</span>${x.cpmSemEnt ? '<span class="bad">informe as impressões</span>' : ''}<span>tabela R$ ${brl(x.tab)} · total <b>R$ ${brl(x.total)}</b></span>`; });
         (R.avi || []).forEach(x => { const el = $('#vi' + x.li); if (!el) return;
             el.innerHTML = `<span><b>${esc(x.nome || 'escolha o tipo')}</b></span><span>${num(x.cmcol, 1)} cm/col × ${x.pub} publicação(ões) × ${x.unit != null ? 'R$ ' + brl(x.unit) : '<span class="bad">sem preço</span>'}</span><span>total <b>R$ ${brl(x.total)}</b></span>`; });
         (R.prj || []).forEach(x => { const el = $('#ji' + x.li); if (!el) return;

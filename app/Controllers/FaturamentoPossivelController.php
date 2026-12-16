@@ -40,7 +40,7 @@ final class FaturamentoPossivelController extends Controller
             throw new HttpException(404);
         }
         $mes = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $r->str('mes')) ? $r->str('mes') : date('Y-m');
-        $n = FaturamentoPossivelService::salvarCotas($vid, (array) $r->input('cotas', []), (array) $r->input('valor', []));
+        $n = FaturamentoPossivelService::salvarCotas($vid, (array) $r->input('cotas', []), (array) $r->input('valor', []), (array) $r->input('por', []));
         return $this->voltar('/faturamento-possivel?' . http_build_query(['veiculo' => $vid, 'mes' => $mes]), $n ? "Cotas atualizadas ({$n} item(ns))." : 'Nenhuma alteração.');
     }
 }

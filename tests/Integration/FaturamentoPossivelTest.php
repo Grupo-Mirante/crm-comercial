@@ -68,7 +68,9 @@ final class FaturamentoPossivelTest extends TestCase
         self::assertSame(3, (int) $cotas('IBB1'));
         self::assertSame(2, (int) $cotas('ILST1'));
         self::assertSame(1, (int) $cotas('ISPL'));
-        self::assertNull($cotas('IPUB'), 'publieditorial (unidade) fica fora até alguém informar');
+        self::assertSame(5, (int) $cotas('IPUB'), 'publieditorial Imirante: 5 por dia');
+        self::assertSame('dia', Database::value('SELECT cotas_por FROM formatos_midia WHERE id = ?', [$this->formato('IPUB')]));
+        self::assertNull($cotas('IPUBNM'), 'publieditorial Na Mira fica fora até alguém informar');
         self::assertNull($cotas('IWPP'), '"Mínimo mensal" não é quantidade de cotas');
         self::assertSame(2, (int) Database::value("SELECT f.cotas_mes FROM formatos_midia f JOIN veiculos v ON v.id = f.veiculo_id WHERE v.prefixo = 'G1' AND f.sigla = 'G1PAT'"));
     }
@@ -96,8 +98,8 @@ final class FaturamentoPossivelTest extends TestCase
         $this->piImirante([['s' => 'IMXB', 'qtd' => 2, 'desc' => 10]]);
         // 1 Billboard 1 de 16/12 a 15/01 ainda na Conferência
         $this->piImirante([['s' => 'IBB1', 'qtd' => 1]], ['ini' => '2026-12-16', 'fim' => '2027-01-15'], 'Enviada');
-        // Publieditorial (sem cota) e uma PI cancelada não entram nas cotas
-        $this->piImirante([['s' => 'IPUB', 'qtd' => 1]]);
+        // Publieditorial Na Mira (sem cota) e uma PI cancelada não entram nas cotas
+        $this->piImirante([['s' => 'IPUBNM', 'qtd' => 1]]);
         $this->piImirante([['s' => 'IMXB', 'qtd' => 3]], [], 'Cancelada');
 
         $res = FaturamentoPossivelService::calcular($vid, '2026-12');
@@ -117,8 +119,8 @@ final class FaturamentoPossivelTest extends TestCase
         self::assertEqualsWithDelta($antes['totais']['possivel'], $T['possivel'], 0.001, 'o possível não muda com as vendas');
         self::assertEqualsWithDelta(2 * 4815 * 0.1, $T['diferenca'], 0.02, 'o desconto fecha a conta');
         self::assertEqualsWithDelta($T['possivel'], $T['faturado'] + $T['em_conferencia'] + $T['falta'] + $T['diferenca'], 0.001);
-        self::assertSame(860.0, $T['outras_faturado'], 'publieditorial entra como outra venda');
-        self::assertEqualsWithDelta($T['faturado'] + 860, $T['faturado_total'], 0.01);
+        self::assertSame(430.0, $T['outras_faturado'], 'publieditorial sem cota entra como outra venda');
+        self::assertEqualsWithDelta($T['faturado'] + 430, $T['faturado_total'], 0.01);
         self::assertCount(3, $res['pis'], 'a cancelada não aparece');
 
         // Janeiro: só a segunda metade do Billboard
@@ -143,23 +145,23 @@ final class FaturamentoPossivelTest extends TestCase
         self::assertSame(403, $this->req('teste.exec', 'GET', '/faturamento-possivel')->status());
 
         $edit = $this->req('teste.admin', 'GET', '/faturamento-possivel', ['veiculo' => (string) $vid, 'editar' => '1']);
-        self::assertStringContainsString('name="cotas[formato][' . $this->formato('IPUB') . ']"', $edit->body());
+        self::assertStringContainsString('name="cotas[formato][' . $this->formato('IPUBNM') . ']"', $edit->body());
 
-        self::assertSame(403, $this->req('teste.conf', 'POST', '/faturamento-possivel/cotas', [], ['veiculo' => $vid, 'cotas' => ['formato' => [$this->formato('IPUB') => '30']]])->status());
+        self::assertSame(403, $this->req('teste.conf', 'POST', '/faturamento-possivel/cotas', [], ['veiculo' => $vid, 'cotas' => ['formato' => [$this->formato('IPUBNM') => '30']]])->status());
         $r = $this->req('teste.admin', 'POST', '/faturamento-possivel/cotas', [], ['veiculo' => $vid, 'mes' => '2026-12',
-            'cotas' => ['formato' => [$this->formato('IPUB') => '30', $this->formato('ISPL') => '1']], 'valor' => ['formato' => [$this->formato('ISPL') => '2.500,00']]]);
+            'cotas' => ['formato' => [$this->formato('IPUBNM') => '30', $this->formato('ISPL') => '1']], 'valor' => ['formato' => [$this->formato('ISPL') => '2.500,00']]]);
         self::assertSame(302, $r->status());
-        self::assertSame(30, (int) Database::value('SELECT cotas_mes FROM formatos_midia WHERE id = ?', [$this->formato('IPUB')]));
+        self::assertSame(30, (int) Database::value('SELECT cotas_mes FROM formatos_midia WHERE id = ?', [$this->formato('IPUBNM')]));
         self::assertSame('2500.00', Database::value('SELECT valor_cota_ref FROM formatos_midia WHERE id = ?', [$this->formato('ISPL')]));
-        self::assertSame(1, (int) Database::value("SELECT COUNT(*) FROM logs_auditoria WHERE acao = 'cotas_mes_alteradas' AND entidade_id = ?", [(string) $this->formato('IPUB')]));
+        self::assertSame(1, (int) Database::value("SELECT COUNT(*) FROM logs_auditoria WHERE acao = 'cotas_mes_alteradas' AND entidade_id = ?", [(string) $this->formato('IPUBNM')]));
 
         $res = FaturamentoPossivelService::calcular($vid, '2026-12');
         self::assertSame(2500.0, $this->item($res, 'ISPL')['possivel']);
-        self::assertSame(30 * 860.0, $this->item($res, 'IPUB')['possivel']);
+        self::assertSame(30 * 430.0, $this->item($res, 'IPUBNM')['possivel']);
         self::assertSame([], $res['sem_preco']);
 
-        $r = $this->req('teste.admin', 'POST', '/faturamento-possivel/cotas', [], ['veiculo' => $vid, 'cotas' => ['formato' => [$this->formato('IPUB') => '-1']]]);
+        $r = $this->req('teste.admin', 'POST', '/faturamento-possivel/cotas', [], ['veiculo' => $vid, 'cotas' => ['formato' => [$this->formato('IPUBNM') => '-1']]]);
         self::assertSame(302, $r->status());
-        self::assertSame(30, (int) Database::value('SELECT cotas_mes FROM formatos_midia WHERE id = ?', [$this->formato('IPUB')]), 'valor inválido não grava');
+        self::assertSame(30, (int) Database::value('SELECT cotas_mes FROM formatos_midia WHERE id = ?', [$this->formato('IPUBNM')]), 'valor inválido não grava');
     }
 }

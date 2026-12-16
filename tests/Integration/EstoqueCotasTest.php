@@ -82,7 +82,7 @@ final class EstoqueCotasTest extends TestCase
         $pi = $this->vender([['s' => 'IMXB', 'qtd' => 5]]);
         $vid = $this->veiculo('IMI');
         $fid = (int) Database::value("SELECT id FROM formatos_midia WHERE veiculo_id = ? AND sigla = 'IMXB'", [$vid]);
-        self::assertSame(5, EstoqueCotasService::ocupadas($fid, '2026-12-01', '2026-12-31')['2026-12-15']);
+        self::assertEquals(5.0, EstoqueCotasService::ocupadas($fid, '2026-12-01', '2026-12-31')['2026-12-15']);
         self::assertSame([], EstoqueCotasService::ocupadas($fid, '2026-12-01', '2026-12-31', [(int) $pi['id']]), 'gerar a mesma PI de novo não briga com ela mesma');
 
         Database::update('pis', ['situacao' => 'Cancelada'], ['id' => $pi['id']]);
@@ -104,6 +104,43 @@ final class EstoqueCotasTest extends TestCase
     {
         $this->vender([['s' => 'G1PAT', 'qtd' => 2]], [], 'teste.exec', 'G1');
         $this->bloqueia(fn () => $this->vender([['s' => 'G1PAT', 'qtd' => 1]], [], 'teste.exec', 'G1'), 'G1PAT em 01/12 a 31/12 (2 cota(s) no total)');
+    }
+
+    public function testPublieditorialComLimitePorDia(): void
+    {
+        $this->vender([['s' => 'IPUB', 'qtd' => 5, 'ini' => '2026-12-10', 'fim' => '2026-12-10']]);
+        $this->bloqueia(fn () => $this->vender([['s' => 'IPUB', 'qtd' => 1, 'ini' => '2026-12-10', 'fim' => '2026-12-10']]), 'IPUB em 10/12 (limite de 5 por dia)');
+        $this->vender([['s' => 'IPUB', 'qtd' => 4, 'ini' => '2026-12-11', 'fim' => '2026-12-11']], [], 'teste.exec2');
+        $this->bloqueia(fn () => $this->vender([['s' => 'IPUB', 'qtd' => 31]]), 'IPUB em 10/12 (limite de 5 por dia)'); // 1 por dia no mês todo
+        $this->vender([['s' => 'IPUB', 'qtd' => 10, 'ini' => '2026-12-12', 'fim' => '2026-12-13']]); // 5 por dia
+
+        $this->como('teste.exec');
+        $R = PiService::previa($this->estado([['s' => 'IPUB', 'qtd' => 1, 'ini' => '2026-12-11', 'fim' => '2026-12-11']]), null);
+        self::assertSame(['cap' => 5, 'por' => 'dia', 'livres' => 1, 'excede' => false, 'cheios' => ''], $R['dig'][0]['estoque']);
+
+        $res = \App\Services\FaturamentoPossivelService::calcular($this->veiculo('IMI'), '2026-12');
+        $pub = array_values(array_filter($res['itens'], fn ($i) => $i['sigla'] === 'IPUB'))[0];
+        self::assertSame(5 * 31, $pub['cotas'], '5 por dia × 31 dias');
+        self::assertSame(5 * 31 * 860.0, $pub['possivel']);
+        self::assertEqualsWithDelta(19, $pub['vendidas'] + $pub['em_conf_qtd'], 1e-9, '5 + 4 + 10 publieditoriais');
+    }
+
+    public function testLimitePorMesNumFormatoAvulso(): void
+    {
+        $vid = $this->veiculo('IMI');
+        $fid = (int) Database::value("SELECT id FROM formatos_midia WHERE veiculo_id = ? AND sigla = 'IPVID'", [$vid]);
+        $this->como('teste.admin');
+        \App\Services\FaturamentoPossivelService::salvarCotas($vid, ['formato' => [$fid => '3']], [], ['formato' => [$fid => 'mes']]);
+        self::assertSame('mes', Database::value('SELECT cotas_por FROM formatos_midia WHERE id = ?', [$fid]));
+        $this->vender([['s' => 'IPVID', 'qtd' => 2, 'ini' => '2026-12-01', 'fim' => '2026-12-02']]);
+        $this->vender([['s' => 'IPVID', 'qtd' => 1, 'ini' => '2026-12-20', 'fim' => '2026-12-20']]);
+        $this->bloqueia(fn () => $this->vender([['s' => 'IPVID', 'qtd' => 1, 'ini' => '2026-12-28', 'fim' => '2026-12-28']]), 'limite de 3 por mês');
+        $this->vender([['s' => 'IPVID', 'qtd' => 3, 'ini' => '2027-01-05', 'fim' => '2027-01-05']], ['ini' => '2027-01-01', 'fim' => '2027-01-31']);
+
+        // mensal ignora "por dia": continua sendo cotas ao mesmo tempo
+        $mx = (int) Database::value("SELECT id FROM formatos_midia WHERE veiculo_id = ? AND sigla = 'IMXB'", [$vid]);
+        \App\Services\FaturamentoPossivelService::salvarCotas($vid, ['formato' => [$mx => '5']], [], ['formato' => [$mx => 'dia']]);
+        self::assertSame('mes', Database::value('SELECT cotas_por FROM formatos_midia WHERE id = ?', [$mx]));
     }
 
     public function testFaixasDeDias(): void

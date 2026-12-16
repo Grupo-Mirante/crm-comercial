@@ -11,9 +11,10 @@ use Closure;
 /**
  * Estoque das cotas dos formatos digitais mensais (G1 e Imirante), como nas cotas dos projetos especiais (RN-34/RN-36/RN-66).
  *
- * O formato com "cotas por mês" (migration 005) tem esse número de cotas ao mesmo tempo em cada dia.
+ * O formato mensal com cotas (migration 005) tem esse número de cotas ao mesmo tempo em cada dia.
  * Uma linha da PI ocupa a quantidade de cotas em todos os dias do seu período: vendida de 1 a 10,
- * a cota fica livre de 11 até o fim do mês. Ocupam o estoque as PIs que não foram canceladas nem substituídas
+ * a cota fica livre de 11 até o fim do mês. Formatos por unidade/diária/pacote (migration 007) têm limite
+ * por dia (ex.: 5 publieditoriais por dia) ou por mês. Ocupam o estoque as PIs que não foram canceladas nem substituídas
  * (como nos projetos) e as reservas de 24 h ainda válidas. A própria PI (gerada de novo) e a própria reserva não contam.
  */
 final class EstoqueCotasService
@@ -21,7 +22,7 @@ final class EstoqueCotasService
     /**
      * Cotas ocupadas por terceiros, dia a dia, para o formato no período.
      * @param list<int> $excluirPis
-     * @return Closure(int,string,string):array<string,int> data ISO => cotas ocupadas
+     * @return Closure(int,string,string):array<string,float> data ISO => cotas ocupadas
      */
     public static function ocupadasFn(array $excluirPis = [], ?int $excluirReserva = null): Closure
     {
@@ -33,8 +34,10 @@ final class EstoqueCotasService
     }
 
     /**
+     * Formato mensal: cada linha ocupa a quantidade em todos os dias do período.
+     * Unidade, diária ou pacote: a quantidade se espalha pelos dias do período (10 publieditoriais de 01 a 02 = 5 por dia).
      * @param list<int> $excluirPis
-     * @return array<string,int>
+     * @return array<string,float>
      */
     public static function ocupadas(int $formatoId, string $ini, string $fim, array $excluirPis = [], ?int $excluirReserva = null): array
     {
@@ -54,14 +57,15 @@ final class EstoqueCotasService
                 AND COALESCE(ri.data_inicio, r.data_inicio) <= :fim AND COALESCE(ri.data_fim, r.data_fim, ri.data_inicio, r.data_inicio) >= :ini",
             ['f' => $formatoId, 'r' => $excluirReserva ?? 0, 'ini' => $ini, 'fim' => $fim]
         );
+        $mensal = Database::value('SELECT modelo FROM formatos_midia WHERE id = ?', [$formatoId]) === 'Mensal';
         $out = [];
         foreach ([...$periodos, ...$reservas] as $x) {
-            $q = (int) ceil((float) $x['q']);
-            if ($q <= 0 || !$x['ini']) {
+            if ((float) $x['q'] <= 0 || !$x['ini']) {
                 continue;
             }
+            $porDia = $mensal ? (float) ceil((float) $x['q']) : (float) $x['q'] / max(1, count(self::dias((string) $x['ini'], (string) $x['fim'])));
             foreach (self::dias(max($ini, (string) $x['ini']), min($fim, (string) $x['fim'])) as $d) {
-                $out[$d] = ($out[$d] ?? 0) + $q;
+                $out[$d] = ($out[$d] ?? 0) + $porDia;
             }
         }
         return $out;

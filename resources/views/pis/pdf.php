@@ -164,7 +164,7 @@ td, th { vertical-align: top; padding: 0; }
 <?php foreach (array_values($R[$k]) as $i => $x):
     $det = match ($k) {
         'pat' => (!empty($x['mes']) ? $x['mes'] . ' · ' : '') . (!empty($x['vin']) ? 'vinheta de ' . $x['vin'] . '"' . (($x['n'] ?? 0) ? ' + ' . $x['n'] . ' inserções' : '') : ($x['n'] ?? 0) . ' inserções'),
-        'dig' => ($x['mod'] ?? '') . ' · ' . data_br($x['ini'] ?? '') . ' a ' . data_br($x['fim'] ?? '') . (($x['mod'] ?? '') === 'Mensal' ? ' (' . implode(' + ', $x['mdet'] ?? []) . ')' : ''),
+        'dig' => ($x['mod'] ?? '') . ' · ' . data_br($x['ini'] ?? '') . ' a ' . data_br($x['fim'] ?? '') . (($x['mod'] ?? '') === 'Mensal' ? ' (' . implode(' + ', $x['mdet'] ?? []) . ')' : '') . (trim((string) ($x['l']['seg'] ?? '')) !== '' ? ' · Segmentação: ' . trim((string) $x['l']['seg']) : ''),
         'prj' => ($x['cota'] ?? '') . ' · venda até ' . data_br($x['ate'] ?? ''),
         default => ($x['l']['mat'] ?? '') . ' · ' . (float) ($x['l']['col'] ?? 0) . ' col × ' . (float) ($x['l']['cm'] ?? 0) . ' cm · ' . ($x['l']['datas'] ?? ''),
     };

@@ -62,17 +62,21 @@ $pct = fn (float $v) => number_format($v * 100, 0, ',', '.') . '%';
 <?php if ($editar): ?>
 <form method="post" action="<?= e(url('/faturamento-possivel/cotas')) ?>"><?= csrf_field() ?>
     <input type="hidden" name="veiculo" value="<?= (int) $vid ?>"><input type="hidden" name="mes" value="<?= e($mes) ?>">
-    <h2 class="mb-2">Cotas à venda por mês</h2>
-    <p class="small-muted">Quantas cotas de cada item o veículo põe à venda em um mês. Vazio = fora do cálculo (ex.: CPM e mídia avulsa). Para diárias e unidades, informe quantas cabem no mês.
+    <h2 class="mb-2">Cotas à venda</h2>
+    <p class="small-muted">Quantas cotas de cada item o veículo põe à venda. Nos formatos mensais é quantas existem ao mesmo tempo (ex.: 5 Maxiboards). Nos demais (unidade, diária, pacote) escolha se o limite vale <b>por dia</b> (ex.: 5 publieditoriais por dia) ou <b>por mês</b>.
+        Vazio = sem limite e fora do cálculo (ex.: CPM). O limite trava a venda nas PIs.
         O valor da cota é o preço da tabela de <?= (int) substr($mes, 0, 4) ?>; preencha o valor de referência só quando ele for outro (ex.: “valor sob consulta”).</p>
     <div class="table-card mb-3"><div class="table-responsive"><table class="table table-sm">
-        <thead><tr><th>Sigla</th><th>Item</th><th>Cobrança</th><th>Observação</th><th class="num">Preço de tabela</th><th class="num" style="width:8rem">Cotas por mês</th><th class="num" style="width:10rem">Valor de referência</th></tr></thead>
+        <thead><tr><th>Sigla</th><th>Item</th><th>Cobrança</th><th>Observação</th><th class="num">Preço de tabela</th><th class="num" style="width:7rem">Cotas</th><th style="width:8rem">Limite vale</th><th class="num" style="width:10rem">Valor de referência</th></tr></thead>
         <tbody>
-        <?php if (!$inventario): ?><tr><td colspan="7" class="small-muted p-3">Este veículo não tem formatos digitais nem cotas de patrocínio cadastrados.</td></tr><?php endif; ?>
+         <?php if (!$inventario): ?><tr><td colspan="8" class="small-muted p-3">Este veículo não tem formatos digitais nem cotas de patrocínio cadastrados.</td></tr><?php endif; ?>
         <?php foreach ($inventario as $i): ?><tr>
             <td><b><?= e($i['sigla']) ?></b></td><td class="small"><?= e($i['nome']) ?></td><td class="small"><?= e($i['modelo']) ?></td><td class="small small-muted"><?= e($i['observacao']) ?></td>
             <td class="num"><?= $i['valor_tabela'] !== null ? e(moeda($i['valor_tabela'])) : '<span class="small-muted">sem preço</span>' ?></td>
-            <td><input class="form-control form-control-sm text-end" type="number" min="0" max="9999" step="1" name="cotas[<?= e($i['tipo']) ?>][<?= (int) $i['id'] ?>]" value="<?= $i['cotas'] !== null ? (int) $i['cotas'] : '' ?>" aria-label="Cotas por mês de <?= e($i['sigla']) ?>"></td>
+            <td><input class="form-control form-control-sm text-end" type="number" min="0" max="9999" step="1" name="cotas[<?= e($i['tipo']) ?>][<?= (int) $i['id'] ?>]" value="<?= $i['cotas'] !== null ? (int) $i['cotas'] : '' ?>" aria-label="Cotas de <?= e($i['sigla']) ?>"></td>
+            <td><?php if ($i['tipo'] === 'formato' && $i['modelo'] !== 'Mensal'): ?><select class="form-select form-select-sm" name="por[formato][<?= (int) $i['id'] ?>]" aria-label="Limite de <?= e($i['sigla']) ?> vale por">
+                <option value="mes"<?= $i['por'] === 'mes' ? ' selected' : '' ?>>por mês</option><option value="dia"<?= $i['por'] === 'dia' ? ' selected' : '' ?>>por dia</option></select>
+                <?php else: ?><span class="small small-muted">ao mesmo tempo</span><?php endif; ?></td>
             <td><input class="form-control form-control-sm text-end" type="text" inputmode="decimal" name="valor[<?= e($i['tipo']) ?>][<?= (int) $i['id'] ?>]" value="<?= $i['valor_ref'] !== null ? e(moeda($i['valor_ref'], false)) : '' ?>" placeholder="tabela" aria-label="Valor de referência de <?= e($i['sigla']) ?>"></td>
         </tr><?php endforeach; ?>
         </tbody></table></div></div>
@@ -87,7 +91,7 @@ $pct = fn (float $v) => number_format($v * 100, 0, ',', '.') . '%';
     <tbody>
     <?php foreach ($res['itens'] as $i): ?><tr>
         <td><b><?= e($i['sigla']) ?></b></td><td class="small"><?= e($i['nome']) ?><?= $i['valor_ref'] !== null ? ' <span class="small-muted">(valor de referência)</span>' : '' ?></td>
-        <td class="num"><?= $i['valor'] !== null ? e(moeda($i['valor'])) : '—' ?></td><td class="num"><?= numero($i['cotas']) ?></td>
+        <td class="num"><?= $i['valor'] !== null ? e(moeda($i['valor'])) : '—' ?></td><td class="num"><?= numero($i['cotas']) ?><?= $i['por'] === 'dia' ? '<div class="small small-muted">' . (int) $i['limite'] . ' por dia</div>' : '' ?></td>
         <td class="num"><?= e($qtd($i['vendidas'])) ?></td><td class="num"><?= $i['em_conf_qtd'] > 0 ? e($qtd($i['em_conf_qtd'])) : '—' ?></td>
         <td class="num<?= $i['livres'] > 0 ? ' fw-semibold' : '' ?>"><?= e($qtd($i['livres'])) ?></td>
         <td class="num"><?= e(moeda($i['possivel'])) ?></td><td class="num"><?= e(moeda($i['faturado'])) ?></td><td class="num"><?= e(moeda($i['falta'])) ?></td>

@@ -386,7 +386,7 @@ final class ExcelPiService
                 $this->val("AN{$r}", ['f' => $form], ['h' => 'right', 'fmt' => self::MON]);
                 $this->val("AO{$r}", (float) ($x['desc'] ?? 0) / 100 ?: null, ['h' => 'center', 'fmt' => self::PCT]);
                 $this->val("AP{$r}", ['f' => ($cob === 'Bonificado' || $cob === 'Incluso no pacote') ? '0' : "AN{$r}*(1-N(AO{$r}))"], ['h' => 'right', 'fmt' => self::MON]);
-                $obs = implode(' · ', array_filter([$x['l']['obs'] ?? '', ($mod !== 'CPM' && !empty($d['entrega'])) ? 'entrega est. ' . numero($d['entrega']) : '']));
+                $obs = implode(' · ', array_filter([trim((string) ($x['l']['seg'] ?? '')) !== '' ? 'Segmentação: ' . trim((string) $x['l']['seg']) : '', $x['l']['obs'] ?? '', ($mod !== 'CPM' && !empty($d['entrega'])) ? 'entrega est. ' . numero($d['entrega']) : '']));
                 $this->val("AQ{$r}:AR{$r}", $obs, ['size' => 6]);
                 $ws->getRowDimension($r)->setRowHeight(11.5);
                 $this->r++;
