@@ -74,7 +74,7 @@ th { background: #1F3A5F; color: #fff; font-size: 6.5px; text-align: center; }
 <?php foreach ($R[$k] as $x):
     $det = match ($k) {
         'pat' => (!empty($x['mes']) ? $x['mes'] . ' · ' : '') . (!empty($x['vin']) ? 'vinheta de ' . $x['vin'] . '"' . ($x['n'] ? ' + ' . $x['n'] . ' inserções' : '') : $x['n'] . ' inserções'),
-        'dig' => $x['mod'] . ' · ' . data_br($x['ini']) . ' a ' . data_br($x['fim']) . ($x['mod'] === 'Mensal' ? ' (' . implode(' + ', $x['mdet'] ?? []) . ')' : ''),
+        'dig' => $x['mod'] . ' · ' . data_br($x['ini']) . ' a ' . data_br($x['fim']) . ($x['mod'] === 'Mensal' ? ' (' . implode(' + ', $x['mdet'] ?? []) . ')' : '') . (trim((string) ($x['l']['seg'] ?? '')) !== '' ? ' · Segmentação: ' . trim((string) $x['l']['seg']) : ''),
         'prj' => ($x['cota'] ?? '') . ' · venda até ' . data_br($x['ate'] ?? ''),
         default => ($x['l']['mat'] ?? '') . ' · ' . (float) ($x['l']['col'] ?? 0) . ' col × ' . (float) ($x['l']['cm'] ?? 0) . ' cm · ' . ($x['l']['datas'] ?? ''),
     };

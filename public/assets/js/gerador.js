@@ -180,9 +180,10 @@
             h += `<button class="btn btn-light btn-sm mb-2" type="button" data-add="pat"><i class="bi bi-plus"></i> Patrocínio</button>`;
         }
         if (+v.dig) {
+            h += `<datalist id="dlSegDai">${(B.listas['Segmentação (Globo DAI)'] || []).map(x => `<option value="${esc(x.replace(/^[^:]+: /, ''))}">${esc(x.split(':')[0])}</option>`).join('')}</datalist>`;
             h += `<div class="gm-sub">Patrocínio e mídia digital <small>mensal = proporcional aos dias de cada mês · CPM = por mil impressões</small></div>`;
             S.dig.forEach((l, i) => {
-                const d = fmtD(l.s, false), cpm = d && d.mod === 'CPM';
+                const d = fmtD(l.s, false), cpm = d && d.mod === 'CPM', dai = d && d.cat === 'Globo DAI';
                 const qlab = !d ? 'Qtd' : cpm ? 'Impressões' : { Mensal: 'Cotas', 'Diária': 'Diárias', Unidade: 'Quantidade', Pacote: 'Pacotes' }[d.mod] || 'Qtd';
                 h += `<div class="gm-line" id="lg${i}"><div class="row g-2 align-items-end">
                     ${fld('col-md-5', 'Formato (sigla — nome)', sigInput('dig', i, l, 'dlD', d))}
@@ -191,6 +192,7 @@
                     ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('dig', i, 'desc', l.desc, 'type="number" min="0" max="100"'))}
                     ${fld('col-6 col-md-2', cpm ? 'CPM manual' : 'Preço manual', inp('dig', i, 'man', l.man, 'type="number" min="0" step="0.01" placeholder="tabela"'))}
                     ${fld('col-6 col-md-2', 'Início', inp('dig', i, 'ini', l.ini || S.f.ini, 'type="date"'))}${fld('col-6 col-md-2', 'Fim', inp('dig', i, 'fim', l.fim || S.f.fim, 'type="date"'))}
+                    ${dai ? fld('col-md-6', 'Segmentação', inp('dig', i, 'seg', l.seg, 'list="dlSegDai" maxlength="200" placeholder="ex.: Ambos os gêneros · 35–59 anos · Saúde e Bem-estar"')) : ''}
                     ${fld('col-md-6', 'Observação', inp('dig', i, 'obs', l.obs))}${delBtn('dig', i)}</div>
                     <div class="info" id="gi${i}"></div></div>`;
             });
