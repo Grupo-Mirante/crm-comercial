@@ -55,7 +55,7 @@ final class Notificacoes
         ), 'id'));
     }
 
-    /** @return list<int> usuários ativos do perfil (ex.: 'conf' = Conferência/OPEC) */
+    /** @return list<int> usuários ativos do perfil (ex.: 'conf' = Conferência, 'opec' = OPEC) */
     public static function usuariosDoPerfil(string $codigo): array
     {
         return array_map('intval', array_column(Database::all(

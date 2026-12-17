@@ -52,6 +52,8 @@ final class SeedTeste
         $add('teste.gerente2', 'Gerente Dois de Teste', 'gerente', 'teste.diretor', 'G002');
         $add('teste.conf', 'Conferência de Teste', 'conf');
         $add('teste.fin', 'Financeiro de Teste', 'financeiro');
+        $add('teste.opec', 'OPEC de Teste', 'opec');
+        $add('teste.mkt', 'Marketing de Teste', 'marketing');
         $add('teste.exec', 'Executivo de Teste', 'exec', 'teste.gerente', 'E001');
         $add('teste.exec2', 'Executiva Dois de Teste', 'exec', 'teste.gerente', 'E002');
         $add('teste.exec3', 'Executivo de Outra Equipe', 'exec', 'teste.gerente2', 'E003');

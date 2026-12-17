@@ -98,7 +98,7 @@ final class InstaladorTest extends TestCase
             self::assertSame(0, (int) $q("SELECT COUNT(*) FROM {$t}"), "produção começa sem dados fictícios em {$t}");
         }
         self::assertSame(1034 + 48 + 226 + 3, (int) $q('SELECT COUNT(*) FROM precos_midia'), 'tabela 2026 do Gerador + 8 especiais de dezembro × 6 praças + 226 cotas de patrocínio de TV + 3 CPMs da Globo DAI');
-        self::assertSame(7, (int) $q('SELECT COUNT(*) FROM perfis'));
+        self::assertSame(9, (int) $q('SELECT COUNT(*) FROM perfis'), '7 perfis originais + OPEC e Marketing');
         self::assertSame(2, (int) $q("SELECT COUNT(*) FROM logs_auditoria WHERE acao IN ('usuario_criado','sistema_instalado')"));
 
         $this->expectException(BusinessException::class);
