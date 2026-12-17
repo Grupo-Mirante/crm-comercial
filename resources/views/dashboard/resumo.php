@@ -1,5 +1,5 @@
 <?php
-/** @var array<string,mixed> $d @var string $mes @var string $mesAnterior @var string $mesSeguinte */
+/** @var array<string,mixed> $d @var array<string,mixed> $g @var string $mes @var string $mesAnterior @var string $mesSeguinte */
 $pct = fn (?float $v, int $c = 0) => $v === null ? '—' : number_format($v * 100, $c, ',', '.') . '%';
 $compacto = function (float $v): string {
     if (abs($v) >= 1_000_000) {
@@ -174,4 +174,17 @@ $verClientes = can('clientes.ver');
         </div>
         <?php endforeach; ?>
     </div>
+</div>
+
+<!-- Gráficos do painel atual, no mês escolhido -->
+<h2 class="h3 mt-4 mb-3">Gráficos do mês</h2>
+<script type="application/json" id="dados-graficos"><?= json_encode($g, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header"><i class="bi bi-bar-chart"></i> Valor negociado por veículo</div><div class="card-body"><div class="chart-box"><canvas id="gVeiculos" aria-label="Gráfico de valor negociado por veículo" role="img"></canvas></div></div></div></div>
+    <div class="col-lg-5"><div class="card h-100"><div class="card-header"><i class="bi bi-pie-chart"></i> PIs por situação</div><div class="card-body"><div class="chart-box"><canvas id="gSituacoes" aria-label="Gráfico de PIs por situação" role="img"></canvas></div></div></div></div>
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header"><i class="bi bi-graph-up"></i> Evolução dos últimos 6 meses</div><div class="card-body"><div class="chart-box"><canvas id="gEvolucao" aria-label="Gráfico de evolução mensal" role="img"></canvas></div></div></div></div>
+    <div class="col-lg-5"><div class="card h-100"><div class="card-header"><i class="bi bi-exclamation-diamond"></i> Motivos de devolução</div><div class="card-body"><div class="chart-box"><canvas id="gMotivos" aria-label="Gráfico de motivos de devolução" role="img"></canvas></div></div></div></div>
+    <?php if ($g['mostrarNomes']): ?>
+    <div class="col-12"><div class="card"><div class="card-header"><i class="bi bi-people"></i> Vendas por executivo <span class="ms-auto small-muted">visível só para gestores, diretoria e Conferência</span></div><div class="card-body"><div class="chart-box"><canvas id="gExecutivos" aria-label="Gráfico de vendas por executivo" role="img"></canvas></div></div></div></div>
+    <?php endif; ?>
 </div>
