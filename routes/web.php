@@ -23,6 +23,7 @@ use App\Controllers\DashboardController;
 use App\Controllers\FaturamentoPossivelController;
 use App\Controllers\PoupancaController;
 use App\Controllers\NotificacoesController;
+use App\Controllers\PainelResumoController;
 use App\Controllers\PermissoesController;
 use App\Controllers\PiController;
 use App\Controllers\UsuariosController;
@@ -46,6 +47,7 @@ return function (Router $r): void {
         // ------------------------------------------------------------ painel e avisos
         $r->get('/', [DashboardController::class, 'index'], ['perm:dashboard.ver']);
         $r->get('/api/painel', [DashboardController::class, 'dados'], ['perm:dashboard.ver']);
+        $r->get('/dashboard', [PainelResumoController::class, 'index'], ['perm:dashboard.ver']); // sugestão de painel resumido
         $r->get('/notificacoes', [NotificacoesController::class, 'index']);
         $r->post('/notificacoes/{id}/lida', [NotificacoesController::class, 'lida']);
         $r->post('/notificacoes/todas-lidas', [NotificacoesController::class, 'todasLidas']);

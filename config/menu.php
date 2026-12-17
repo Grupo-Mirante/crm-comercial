@@ -9,6 +9,7 @@ declare(strict_types=1);
 return [
     ['grupo' => null, 'itens' => [
         ['rotulo' => 'Painel', 'icone' => 'speedometer2', 'url' => '/', 'perm' => 'dashboard.ver'],
+        ['rotulo' => 'Painel resumido (sugestão)', 'icone' => 'grid-1x2', 'url' => '/dashboard', 'perm' => 'dashboard.ver'],
     ]],
     ['grupo' => 'Vendas', 'itens' => [
         ['rotulo' => 'Nova PI', 'icone' => 'file-earmark-plus', 'url' => '/pis/nova', 'perm' => 'pis.criar', 'destaque' => true],
