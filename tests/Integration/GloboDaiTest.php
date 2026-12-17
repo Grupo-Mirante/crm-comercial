@@ -37,6 +37,19 @@ final class GloboDaiTest extends TestCase
         self::assertGreaterThan(40, (int) Database::value("SELECT COUNT(*) FROM listas_valores WHERE lista = 'Segmentação (Globo DAI)'"));
     }
 
+    public function testSegmentacaoEmCamposSeparadosComEnter(): void
+    {
+        $S = $this->estadoBase('DAI');
+        $S['dig'] = [['s' => 'DAI30', 'ent' => 12200, 'seg_sexo' => 'Ambos os gêneros', 'seg_idade' => "35–44 anos\r\n55–60 anos", 'seg_int' => "Saúde e Bem-estar\n\nVida Saudável ",
+            'seg_reg' => 'São Luís e região', 'seg' => "Classes CDE\nPossui plano de saúde"]];
+        self::assertSame([
+            'Sexo: Ambos os gêneros', 'Idade: 35–44 anos, 55–60 anos', 'Interesse: Saúde e Bem-estar, Vida Saudável', 'Região: São Luís e região',
+            'Classes CDE', 'Possui plano de saúde',
+        ], $this->calc($S)['dig'][0]['segs']);
+        $S['dig'][0] = ['s' => 'DAI30', 'ent' => 1000];
+        self::assertSame([], $this->calc($S)['dig'][0]['segs']);
+    }
+
     public function testPiDeModeloOftalmoCentro(): void
     {
         // 12.200 impressões a CPM negociado de R$ 164,00 = R$ 2.000,80 (nov/26 a abr/27)
@@ -46,7 +59,7 @@ final class GloboDaiTest extends TestCase
         self::assertSame('CPM', $R['dig'][0]['mod']);
         self::assertSame(2000.8, round($R['dig'][0]['tab'], 2));
         self::assertSame('GLOBOPLAY', $R['dig'][0]['formato']['local']);
-        self::assertSame('Classes CDE · Ambos os sexos · 30+', $R['dig'][0]['l']['seg']);
+        self::assertSame(['Classes CDE · Ambos os sexos · 30+'], $R['dig'][0]['segs'], 'campo único antigo continua valendo');
 
         // Pelo CPM de tabela: 12.200 × 160 / 1000 · 15" e 6" pelos fatores de conversão
         $S['dig'] = [['s' => 'DAI30', 'ent' => 12200], ['s' => 'DAI15', 'ent' => 10000], ['s' => 'DAI06', 'ent' => 10000]];

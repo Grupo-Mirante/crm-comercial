@@ -180,7 +180,15 @@
             h += `<button class="btn btn-light btn-sm mb-2" type="button" data-add="pat"><i class="bi bi-plus"></i> Patrocínio</button>`;
         }
         if (+v.dig) {
-            h += `<datalist id="dlSegDai">${(B.listas['Segmentação (Globo DAI)'] || []).map(x => `<option value="${esc(x.replace(/^[^:]+: /, ''))}">${esc(x.split(':')[0])}</option>`).join('')}</datalist>`;
+            // Sugestões da lista "Segmentação (Globo DAI)" (Cadastros > Listas), por grupo: "Demográfico: …", "Editoria: …", "Interesses: …", "Sinal: …"
+            const segL = (B.listas['Segmentação (Globo DAI)'] || []).map(x => [x.split(':')[0], x.replace(/^[^:]+: /, '')]);
+            const segDe = (...g) => [...new Set(segL.filter(([c]) => g.includes(c)).map(([, v]) => v))];
+            const SEG = { sexo: segDe('Demográfico').filter(v => !/anos/.test(v)), idade: segDe('Demográfico').filter(v => /anos/.test(v)), int: segDe('Editoria', 'Interesses'), reg: segDe('Sinal') };
+            const ta = (b, i, k, v, ph) => {
+                const sug = SEG[{ seg_idade: 'idade', seg_int: 'int', seg_reg: 'reg' }[k]] || [];
+                return `<textarea class="form-control form-control-sm" rows="2" data-l="${b}|${i}|${k}" maxlength="400" placeholder="${esc(ph)}">${esc(v ?? '')}</textarea>`
+                    + (sug.length ? `<select class="form-select form-select-sm mt-1" data-segadd="${b}|${i}|${k}" aria-label="Adicionar sugestão"><option value="">+ adicionar da lista</option>${sug.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>` : '');
+            };
             h += `<div class="gm-sub">Patrocínio e mídia digital <small>mensal = proporcional aos dias de cada mês · CPM = por mil impressões</small></div>`;
             S.dig.forEach((l, i) => {
                 const d = fmtD(l.s, false), cpm = d && d.mod === 'CPM', dai = d && d.cat === 'Globo DAI';
@@ -192,7 +200,12 @@
                     ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('dig', i, 'desc', l.desc, 'type="number" min="0" max="100"'))}
                     ${fld('col-6 col-md-2', cpm ? 'CPM manual' : 'Preço manual', inp('dig', i, 'man', l.man, 'type="number" min="0" step="0.01" placeholder="tabela"'))}
                     ${fld('col-6 col-md-2', 'Início', inp('dig', i, 'ini', l.ini || S.f.ini, 'type="date"'))}${fld('col-6 col-md-2', 'Fim', inp('dig', i, 'fim', l.fim || S.f.fim, 'type="date"'))}
-                    ${dai ? fld('col-md-6', 'Segmentação', inp('dig', i, 'seg', l.seg, 'list="dlSegDai" maxlength="200" placeholder="ex.: Ambos os gêneros · 35–59 anos · Saúde e Bem-estar"')) : ''}
+                    ${dai ? `<div class="col-12"><div class="small fw-semibold mt-1">Segmentação <span class="text-muted fw-normal">· em cada campo, Enter separa mais de um valor</span></div></div>
+                    ${fld('col-6 col-md-2', 'Sexo', `<select class="form-select form-select-sm" data-l="dig|${i}|seg_sexo">${opts(SEG.sexo, l.seg_sexo)}</select>`)}
+                    ${fld('col-6 col-md-2', 'Idade', ta('dig', i, 'seg_idade', l.seg_idade, 'ex.: 35–59 anos'))}
+                    ${fld('col-md-3', 'Interesse', ta('dig', i, 'seg_int', l.seg_int, 'ex.: Saúde e Bem-estar'))}
+                    ${fld('col-md-2', 'Região', ta('dig', i, 'seg_reg', l.seg_reg, 'São Luís e região'))}
+                    ${fld('col-md-3', 'Outras (classe social etc.)', ta('dig', i, 'seg', l.seg, 'ex.: Classes CDE'))}` : ''}
                     ${fld('col-md-6', 'Observação', inp('dig', i, 'obs', l.obs))}${delBtn('dig', i)}</div>
                     <div class="info" id="gi${i}"></div></div>`;
             });
@@ -450,6 +463,12 @@
     form.addEventListener('change', async e => {
         const t = e.target, l = t.dataset.l || '', f = t.dataset.f || '';
         if (t.id === 'tabSel') { S.f.tab = t.value; renderMidia(); agendar(); return; }
+        if (t.dataset.segadd) {
+            // Segmentação: a sugestão escolhida entra numa linha nova do campo (sem repetir)
+            const [b, i, k] = t.dataset.segadd.split('|'), L = S[b][+i];
+            if (L && t.value) { const v = String(L[k] || '').split(/\n/).map(x => x.trim()).filter(Boolean); if (!v.includes(t.value)) v.push(t.value); L[k] = v.join('\n'); renderMidia(); agendar(); }
+            return;
+        }
         if (t.id === 'selExec') { S.f.executivo_id = +t.value; agendar(); return; }
         if (f === 'venda') $('#agBox').hidden = t.value !== 'Agência';
         if (f === 'poup') { $('#poupMensalBox').hidden = t.value !== 'contratacao'; renderMidia(); }

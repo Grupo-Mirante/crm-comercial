@@ -386,9 +386,13 @@ final class ExcelPiService
                 $this->val("AN{$r}", ['f' => $form], ['h' => 'right', 'fmt' => self::MON]);
                 $this->val("AO{$r}", (float) ($x['desc'] ?? 0) / 100 ?: null, ['h' => 'center', 'fmt' => self::PCT]);
                 $this->val("AP{$r}", ['f' => ($cob === 'Bonificado' || $cob === 'Incluso no pacote') ? '0' : "AN{$r}*(1-N(AO{$r}))"], ['h' => 'right', 'fmt' => self::MON]);
-                $obs = implode(' · ', array_filter([trim((string) ($x['l']['seg'] ?? '')) !== '' ? 'Segmentação: ' . trim((string) $x['l']['seg']) : '', $x['l']['obs'] ?? '', ($mod !== 'CPM' && !empty($d['entrega'])) ? 'entrega est. ' . numero($d['entrega']) : '']));
+                $segs = $x['segs'] ?? \App\Services\Calculo\CalculadoraPi::segmentacao($x['l'] ?? []); // PIs gravadas antes dos campos separados
+                $obs = implode(' · ', array_filter([$x['l']['obs'] ?? '', ($mod !== 'CPM' && !empty($d['entrega'])) ? 'entrega est. ' . numero($d['entrega']) : '']));
+                $obs = implode("\n", array_filter([$segs ? "Segmentação:\n" . implode("\n", $segs) : '', $obs]));
                 $this->val("AQ{$r}:AR{$r}", $obs, ['size' => 6]);
-                $ws->getRowDimension($r)->setRowHeight(11.5);
+                // AQ:AR (largura 17,5 ≈ 73 pt) comporta cerca de 24 caracteres de Arial 6: conta também as quebras automáticas
+                $linhas = array_sum(array_map(fn ($t) => max(1, (int) ceil(mb_strlen($t) / 24)), explode("\n", $obs)));
+                $ws->getRowDimension($r)->setRowHeight($segs ? 8 * $linhas + 3 : 11.5);
                 $this->r++;
             }
             $this->subTotal('SUBTOTAL DIGITAL', $r0, $this->r - 1, 'dig', null, $T);

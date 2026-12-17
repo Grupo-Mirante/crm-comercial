@@ -151,6 +151,11 @@ final class AutenticacaoPermissoesTest extends TestCase
             'teste.exec' => ['pis.criar' => true, 'pis.cancelar' => false, 'conferencia.conferir' => false, 'relatorios.ranking_nominal' => false, 'clientes.excluir' => false],
             'teste.vend' => ['pis.criar' => true, 'reservas.criar' => true, 'usuarios.ver' => false],
             'teste.fin' => ['financeiro.faturar' => true, 'pis.criar' => false, 'conferencia.conferir' => false],
+            'teste.opec' => ['operacao.programar' => true, 'operacao.finalizar' => true, 'pis.ver_todas' => true, 'faturamento_possivel.ver' => true,
+                'pis.criar' => false, 'conferencia.conferir' => false, 'financeiro.faturar' => false, 'cadastros.gerenciar' => false],
+            'teste.mkt' => ['projetos.gerenciar' => true, 'relatorios.ver' => true, 'pis.ver_todas' => true,
+                'pis.criar' => false, 'financeiro.faturar' => false, 'faturamento_possivel.ver' => false, 'poupanca.ver' => false,
+                'operacao.programar' => false, 'conferencia.conferir' => false, 'cadastros.gerenciar' => false],
         ];
         foreach ($esperado as $login => $perms) {
             $this->como($login);

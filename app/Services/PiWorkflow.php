@@ -170,6 +170,11 @@ final class PiWorkflow
                 }
             }
             Notificacoes::enviar((int) $pi['executivo_id'], 'aprovada', "PI {$pi['numero']} aprovada na conferência", 'Liberada para Financeiro, OPEC e Marketing.', '/pis/' . $id);
+            // OPEC programa a veiculação; Marketing acompanha a campanha
+            Notificacoes::enviarVarios(Notificacoes::usuariosDoPerfil('opec'), 'programar', "PI {$pi['numero']} aprovada: programar veiculação",
+                'Início em ' . data_br((string) $pi['data_inicio']) . '.', '/pis/' . $id, 'opec-' . $id . '-v' . $pi['versao_atual']);
+            Notificacoes::enviarVarios(Notificacoes::usuariosDoPerfil('marketing'), 'aprovada', "PI {$pi['numero']} aprovada na conferência",
+                'Início em ' . data_br((string) $pi['data_inicio']) . '.', '/pis/' . $id, 'mkt-' . $id . '-v' . $pi['versao_atual']);
         });
     }
 
