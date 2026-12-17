@@ -41,6 +41,27 @@ final class CalculadoraPi
         return 0.0;
     }
 
+    /**
+     * Segmentação da linha digital (Globo DAI), um item por linha: Sexo, Idade, Interesse, Região e outras.
+     * Em cada campo, Enter ou ";" separa valores (saem juntos, por vírgula). "seg" = outras segmentações (e o campo único antigo).
+     * @param array<string,mixed> $l
+     * @return list<string>
+     */
+    public static function segmentacao(array $l): array
+    {
+        $lista = fn ($v) => array_values(array_filter(array_map('trim', preg_split('/[\r\n;]+/', self::txt($v)) ?: []), fn ($x) => $x !== ''));
+        $out = [];
+        foreach (['seg_sexo' => 'Sexo', 'seg_idade' => 'Idade', 'seg_int' => 'Interesse', 'seg_reg' => 'Região'] as $k => $rot) {
+            if ($v = $lista($l[$k] ?? '')) {
+                $out[] = $rot . ': ' . implode(', ', $v);
+            }
+        }
+        foreach ($lista($l['seg'] ?? '') as $v) {
+            $out[] = $v;
+        }
+        return $out;
+    }
+
     private static function txt(mixed $v): string
     {
         return is_scalar($v) ? trim((string) $v) : '';
@@ -284,7 +305,8 @@ final class CalculadoraPi
                 'dias' => $dias, 'meses' => $meses, 'mdet' => $mdet, 'ini' => $a ? Calendario::iso($a) : '', 'fim' => $b ? Calendario::iso($b) : '',
                 'tab' => $tabv ?: 0.0, 'total' => $total, 'bonif' => $cob === 'Bonificado' ? ($tabv ?: 0.0) : 0.0, 'semPreco' => $d && $unit === null,
                 'cpmSemEnt' => $mod === 'CPM' && !($entL > 0), 'cob' => $cob, 'desc' => $desc, 'formato_id' => $d ? (int) $d['id'] : null, 'sigla' => Catalogo::sigla($l['s']),
-                'formato' => $d ? ['dispositivo' => $d['dispositivo'], 'local' => $d['local_pagina'], 'visibilidade' => $d['visibilidade_pct'], 'entrega' => $d['entrega_estimada'], 'modelo' => $d['modelo']] : null];
+                'formato' => $d ? ['dispositivo' => $d['dispositivo'], 'local' => $d['local_pagina'], 'visibilidade' => $d['visibilidade_pct'], 'entrega' => $d['entrega_estimada'], 'modelo' => $d['modelo']] : null,
+                'segs' => self::segmentacao($l)];
         }
 
         // ------------------------------------------------------------ publicidade legal (RN-31, somente Imirante)

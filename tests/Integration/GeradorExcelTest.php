@@ -62,7 +62,7 @@ final class GeradorExcelTest extends TestCase
                 $S['dig'] = [['s' => 'G1PAT', 'ini' => '2026-12-01', 'fim' => '2026-12-15'], ['s' => 'G1BB', 'ent' => 100000]];
                 break;
             case 'DAI':
-                $S['dig'] = [['s' => 'DAI30', 'ent' => 12200, 'seg' => 'Classes CDE · Ambos os sexos · 30+']];
+                $S['dig'] = [['s' => 'DAI30', 'ent' => 12200, 'seg_sexo' => 'Ambos os gêneros', 'seg_idade' => "35–44 anos\n55–60 anos", 'seg_int' => 'Saúde e Bem-estar', 'seg_reg' => 'São Luís e região', 'seg' => 'Classes CDE']];
                 break;
             case 'IMI':
                 $S['avi'] = [['s' => 'IBAL', 'mat' => 'Balanço', 'col' => 2, 'cm' => 10, 'pub' => 1]];

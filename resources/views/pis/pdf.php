@@ -164,14 +164,14 @@ td, th { vertical-align: top; padding: 0; }
 <?php foreach (array_values($R[$k]) as $i => $x):
     $det = match ($k) {
         'pat' => (!empty($x['mes']) ? $x['mes'] . ' · ' : '') . (!empty($x['vin']) ? 'vinheta de ' . $x['vin'] . '"' . (($x['n'] ?? 0) ? ' + ' . $x['n'] . ' inserções' : '') : ($x['n'] ?? 0) . ' inserções'),
-        'dig' => ($x['mod'] ?? '') . ' · ' . data_br($x['ini'] ?? '') . ' a ' . data_br($x['fim'] ?? '') . (($x['mod'] ?? '') === 'Mensal' ? ' (' . implode(' + ', $x['mdet'] ?? []) . ')' : '') . (trim((string) ($x['l']['seg'] ?? '')) !== '' ? ' · Segmentação: ' . trim((string) $x['l']['seg']) : ''),
+        'dig' => ($x['mod'] ?? '') . ' · ' . data_br($x['ini'] ?? '') . ' a ' . data_br($x['fim'] ?? '') . (($x['mod'] ?? '') === 'Mensal' ? ' (' . implode(' + ', $x['mdet'] ?? []) . ')' : ''),
         'prj' => ($x['cota'] ?? '') . ' · venda até ' . data_br($x['ate'] ?? ''),
         default => ($x['l']['mat'] ?? '') . ' · ' . (float) ($x['l']['col'] ?? 0) . ' col × ' . (float) ($x['l']['cm'] ?? 0) . ' cm · ' . ($x['l']['datas'] ?? ''),
     };
     $qtd = match ($k) { 'pat' => $x['cot'] ?? '', 'dig' => ($x['mod'] ?? '') === 'CPM' ? numero($x['ent'] ?? 0) . ' impr.' : numero($x['qtd'] ?? 0), 'prj' => $x['q'] ?? '', default => $x['pub'] ?? '' };
     $unit = match ($k) { 'pat' => ($x['valor'] ?? null) !== null ? $x['valor'] / max(1, (int) ($x['cot'] ?? 1)) : null, default => $x['unit'] ?? null };
     $tab = match ($k) { 'pat' => $x['valor'] ?? 0, default => $x['tab'] ?? 0 }; ?>
-<tr<?= $i % 2 ? ' class="zz"' : '' ?>><td class="b"><?= e($x['sigla'] ?? ($x['codigo'] ?? '')) ?></td><td><?= e($x['nome'] ?? '') ?></td><td><?= e($det) ?></td><td class="c"><?= e($x['cob'] ?? '') ?></td><td class="c"><?= e((string) $qtd) ?></td><td class="r"><?= $unit !== null ? $m($unit) : 'sob consulta' ?></td><td class="r"><?= $m($tab) ?></td><td class="c"><?= $pct($x['desc'] ?? 0) ?></td><td class="r b"><?= $m($x['total'] ?? 0) ?></td></tr>
+<tr<?= $i % 2 ? ' class="zz"' : '' ?>><td class="b"><?= e($x['sigla'] ?? ($x['codigo'] ?? '')) ?></td><td><?= e($x['nome'] ?? '') ?></td><td><?= e($det) ?><?php $segs = $k === 'dig' ? ($x['segs'] ?? \App\Services\Calculo\CalculadoraPi::segmentacao($x['l'] ?? [])) : []; if ($segs): ?><br><b>Segmentação:</b><?php foreach ($segs as $sg): ?><br><?= e($sg) ?><?php endforeach; endif; ?></td><td class="c"><?= e($x['cob'] ?? '') ?></td><td class="c"><?= e((string) $qtd) ?></td><td class="r"><?= $unit !== null ? $m($unit) : 'sob consulta' ?></td><td class="r"><?= $m($tab) ?></td><td class="c"><?= $pct($x['desc'] ?? 0) ?></td><td class="r b"><?= $m($x['total'] ?? 0) ?></td></tr>
 <?php endforeach; ?>
 <tr class="sub"><td colspan="6">SUBTOTAL</td><td class="r"><?= $m($T[$kt] ?? 0) ?></td><td></td><td class="r"><?= $m($T[$kn] ?? 0) ?></td></tr></table>
 <?php endforeach; ?>
