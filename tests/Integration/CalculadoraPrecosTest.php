@@ -187,10 +187,11 @@ final class CalculadoraPrecosTest extends TestCase
         $calc = new CalculadoraPi(new ContextoCalculo(new Catalogo()));
         self::assertSame('FALTA', $this->pendencias($calc->calcular($S)['C'])['— Patrocínio com o mês de cada linha']);
         $partes = (new DivisaoMensalTv($calc))->dividir($S);
-        self::assertSame(['PAT.RMIR'], array_column($partes[0]['pat'], 's'), 'linha sem mês vai na PI do primeiro mês');
-        self::assertSame(['PAT.PTV1'], array_column($partes[1]['pat'], 's'));
-        self::assertSame(292.0 + 1826, $partes[0]['parc'][0]['val']);
-        self::assertSame(292.0 + 52884, $partes[1]['parc'][0]['val']);
+        self::assertCount(4, $partes, 'uma PI por mês para as inserções avulsas e outra para o patrocínio');
+        self::assertSame(['PAT.RMIR'], array_column($partes[1]['pat'], 's'), 'linha sem mês vai na PI do primeiro mês');
+        self::assertSame(['PAT.PTV1'], array_column($partes[3]['pat'], 's'));
+        self::assertSame([[], []], [$partes[0]['pat'], $partes[1]['ins']], 'mídia avulsa e patrocínio nunca na mesma PI');
+        self::assertSame([292.0, 1826.0, 292.0, 52884.0], array_map(fn ($p) => $p['parc'][0]['val'], $partes));
     }
 
     public function testRn27DigitalMensalProporcional(): void
@@ -344,7 +345,7 @@ final class CalculadoraPrecosTest extends TestCase
             'ins' => [['s' => 'NAOEXISTE', 'dur' => 30, 'gm' => []], ['s' => 'ACOREC', 'gm' => []]],
             'ent' => [['tipo' => 'Promoção / sorteio', 'jur' => 'Pendente']]];
         $p = $this->pendencias($this->calc($S)['C']);
-        foreach (['D14 Veículo e tabela/praça escolhidos', 'D14 Tipo de PI, emissão e PI de origem (renovação, alteração, cancelamento ou cancela/substitui)', 'D15 Executivo, matrícula e gestor',
+        foreach (['D14 Veículo e tabela/praça escolhidos', 'D14 Tipo de PI, emissão e PI de origem (renovação, alteração, cancelamento ou cancela/substitui)', 'D15 Executivo, código do executivo e gestor',
                      'D01 CNPJ do cliente válido', 'D08 Carta de credenciamento da agência no prazo', 'D02 Período da campanha (início ≤ fim)', 'D11 Siglas cadastradas',
                      'D12 Duração em todas as linhas de inserção', 'D09 Entregas especiais com área e nº do briefing', 'D13 Promoção/sorteio com aval do jurídico',
                      'D10 Aceite do cliente (nome e data)', 'D07 Pagamento: forma e parcelas fechando com o líquido'] as $k) {

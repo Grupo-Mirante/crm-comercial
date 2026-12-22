@@ -6,7 +6,7 @@ $novo = empty($u['id']);
 ?>
 <nav class="breadcrumb"><a href="<?= e(url('/usuarios')) ?>">Usuários</a>&nbsp;›&nbsp;<?= $novo ? 'Novo' : e($u['nome']) ?></nav>
 <div class="page-head"><div><h1><?= $novo ? 'Novo usuário' : 'Editar usuário' ?></h1>
-    <p><?= $novo ? 'Ao salvar, o sistema gera uma senha provisória que aparece uma única vez. No primeiro acesso a pessoa cria a própria senha.' : 'Nome, matrícula e gestor saem nas PIs do executivo e não podem ser trocados por ele (RN-76).' ?></p></div></div>
+    <p><?= $novo ? 'Ao salvar, o sistema gera uma senha provisória que aparece uma única vez. No primeiro acesso a pessoa cria a própria senha.' : 'Nome, código do executivo e gestor saem nas PIs do executivo e não podem ser trocados por ele (RN-76).' ?></p></div></div>
 <form method="post" action="<?= e($novo ? url('/usuarios') : url('/usuarios/' . $u['id'])) ?>" novalidate>
     <?= csrf_field() ?>
     <section class="form-section">
@@ -14,7 +14,7 @@ $novo = empty($u['id']);
         <div class="form-section-body"><div class="row g-3">
             <?= Form::input('nome', 'Nome completo', $u['nome'] ?? '', ['req' => true, 'col' => 'col-md-6', 'maxlength' => 120, 'attrs' => ['data-autofocus' => true]]) ?>
             <?= Form::input('login', 'Usuário (para entrar)', $u['login'] ?? '', ['req' => true, 'col' => 'col-md-3', 'maxlength' => 60, 'help' => 'Ex.: maria.silva', 'autocomplete' => 'off']) ?>
-            <?= Form::input('matricula', 'Matrícula', $u['matricula'] ?? '', ['col' => 'col-md-3', 'maxlength' => 30, 'help' => 'Obrigatória para executivo e vendedor']) ?>
+            <?= Form::input('matricula', 'Código do executivo', $u['matricula'] ?? '', ['col' => 'col-md-3', 'maxlength' => 30, 'help' => 'Obrigatória para executivo e vendedor']) ?>
             <?= Form::input('email', 'E-mail', $u['email'] ?? '', ['col' => 'col-md-6', 'type' => 'email', 'maxlength' => 160, 'help' => 'Usado para avisos e recuperação de senha']) ?>
             <?= Form::input('telefone', 'Telefone', $u['telefone'] ?? '', ['col' => 'col-md-3', 'mask' => 'telefone']) ?>
         </div></div>

@@ -8,7 +8,7 @@
 </div>
 <form class="filters" method="get">
     <div class="row g-2 align-items-end">
-        <div class="col-md-5"><label class="form-label" for="q">Buscar</label><input class="form-control" id="q" name="q" value="<?= e($q) ?>" placeholder="Nome, usuário, e-mail ou matrícula"></div>
+        <div class="col-md-5"><label class="form-label" for="q">Buscar</label><input class="form-control" id="q" name="q" value="<?= e($q) ?>" placeholder="Nome, usuário, e-mail ou código do executivo"></div>
         <div class="col-md-3"><label class="form-label" for="perfil">Perfil</label><select class="form-select" id="perfil" name="perfil" data-autosubmit><option value="">Todos</option>
             <?php foreach ($perfis as $pf): ?><option value="<?= (int) $pf['id'] ?>"<?= $perfil === (int) $pf['id'] ? ' selected' : '' ?>><?= e($pf['nome']) ?></option><?php endforeach; ?></select></div>
         <div class="col-md-2"><label class="form-label" for="situacao">Situação</label><select class="form-select" id="situacao" name="situacao" data-autosubmit>
@@ -23,7 +23,7 @@
         <?php if (!$p['itens']): ?><tr><td colspan="8"><div class="empty-state"><i class="bi bi-people"></i>Nenhum usuário encontrado.</div></td></tr><?php endif; ?>
         <?php foreach ($p['itens'] as $u): ?>
             <tr>
-                <td><a class="fw-semibold text-decoration-none" href="<?= e(url('/usuarios/' . $u['id'])) ?>"><?= e($u['nome']) ?></a><?php if ($u['matricula']): ?><div class="small-muted">Matrícula <?= e($u['matricula']) ?></div><?php endif; ?></td>
+                <td><a class="fw-semibold text-decoration-none" href="<?= e(url('/usuarios/' . $u['id'])) ?>"><?= e($u['nome']) ?></a><?php if ($u['matricula']): ?><div class="small-muted">Código <?= e($u['matricula']) ?></div><?php endif; ?></td>
                 <td><code><?= e($u['login']) ?></code></td>
                 <td><?= e($u['perfil']) ?></td>
                 <td><?= e($u['gestor'] ?: '—') ?></td>

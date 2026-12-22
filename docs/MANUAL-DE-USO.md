@@ -63,13 +63,18 @@ PIs **Canceladas, Substituídas, Prontas para faturamento, Faturadas e Encerrada
 A tela tem **8 etapas** (barra no topo). A etapa fica **verde** quando está completa e **vermelha** quando falta algo. O painel lateral mostra, ao vivo, valor de tabela, desconto, negociado, comissão, líquido, inserções (e GRP/CPM na TV) e a **lista de pendências**: clique numa pendência para ir direto ao campo.
 
 1. **Identificação** — escolha o **veículo** (Rede Mirante TV, Mirante FM, Mirante News, G1 Maranhão ou Imirante). O veículo define a empresa emissora, as tabelas, os programas e os blocos de mídia. Escolha o tipo: **Nova, Renovação, Alteração, Cancelamento ou Cancela/substitui** (os três últimos pedem a PI de origem).
-2. **Comercial** — seus dados (nome, matrícula, gestor) vêm do cadastro e não podem ser trocados. Informe se a venda é **direta** ou **por agência**.
+2. **Comercial** — seus dados (nome, código do executivo, gestor) vêm do cadastro e não podem ser trocados. Informe se a venda é **direta** ou **por agência**.
 3. **Cliente e agência** — digite parte do nome ou o CNPJ/CPF: o CRM sugere clientes já cadastrados e preenche o resto. CNPJ alfanumérico é aceito. Na venda por agência: nome, CNPJ, % de comissão e carta de credenciamento válida.
-4. **Campanha** — título, produto, período (início e fim) e praça de cobrança.
+4. **Campanha** — título, produto, período (início e fim), **dias fora o mês** (prazo de pagamento) e praça de cobrança.
 5. **Mídia** — escolha a **tabela/praça** e inclua as linhas:
    - **Inserções (TV, rádio):** digite a sigla ou o nome do programa, a duração e a quantidade **por dia** na grade. Dias em cinza: o programa não vai ao ar. **Preencher** marca só os dias válidos.
    - **Patrocínio (rádio):** esquema × cotas e o mês da linha.
    - **Patrocínio de programas (TV):** digite `PAT.` e a sigla do programa (ex.: `PAT.BPRA` = Bom Dia Mirante), escolha a vinheta (3", 5", 7" ou 10", conforme a lista da praça) e o nº de cotas. O valor é a cota da lista de patrocínios da praça × cotas. Período em mais de um mês: escolha o mês de cada linha, e ela vai na PI daquele mês. MAE e MAI não têm lista de patrocínio: informe o preço manual. Os preços ficam em **Tabelas e veículos → Preços** da praça, na seção de patrocínio.
+   - **Mídia X e patrocínio na TV:** se a campanha tiver inserções avulsas (mídia X / mídia de apoio) **e** patrocínio, o CRM gera sozinho **uma PI para cada um**, cada uma com seu número, porque são programações separadas na OPEC e RPs separadas no Siscom. Aparece então o campo **Nº do RP do patrocínio**, na etapa Identificação. As parcelas informadas são divididas entre as duas PIs, na proporção do valor de cada uma.
+   - **Formato programado:** diga se a peça é comercial, vinheta, abertura ou encerramento (no patrocínio dá para marcar mais de um). Sai na PI embaixo do nome do programa.
+   - **Posição no intervalo (TV):** Primeiríssima (+10%), Primeiríssima com intervalo determinado (+20%), Ultíssima, Near live e ORA. O percentual escrito na opção é somado ao preço de tabela da linha; com preço manual, nada é somado. As opções e os percentuais ficam em **Cadastros → Listas**.
+   - **Globo DAI:** em **Interesse** e **Classe social (A, B, C, D, E)**, marque quantas opções quiser.
+   - **Entrega determinada (G1):** nas cotas que têm entrega determinada no cadastro do formato, o número de impressões sai na PI. Para mudar numa venda, preencha o campo da linha.
    - **Digital (G1, Imirante):** formato, modelo de cobrança (mensal proporcional, diária, unidade, pacote, CPM com impressões).
    - **Publicidade legal (só Imirante):** colunas × cm × publicações e o texto do anúncio.
    - **Projetos especiais:** projeto e cota; o CRM mostra quantas ainda estão disponíveis.

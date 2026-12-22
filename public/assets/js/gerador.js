@@ -98,6 +98,12 @@
     const opts = (list, sel, labels) => '<option value="">—</option>' + list.map((v, i) => `<option value="${esc(v)}"${String(v) === String(sel ?? '') ? ' selected' : ''}>${esc(labels ? labels[i] : v)}</option>`).join('');
     const inp = (b, i, k, v, a = '') => `<input class="form-control form-control-sm" data-l="${b}|${i}|${k}" value="${esc(v ?? '')}" ${a}>`;
     const fld = (cls, lab, html) => `<div class="${cls}"><label class="form-label small mb-1">${lab}</label>${html}</div>`;
+    // Caixinhas de múltipla escolha: o valor fica no campo da linha, um por linha de texto. O que já estava salvo e não está na lista continua aparecendo, marcado.
+    const valores = v => String(v || '').split(/[\n;]/).map(x => x.trim()).filter(Boolean);
+    const marcar = (b, i, k, v, lista, rolar) => {
+        const on = valores(v);
+        return `<div class="gm-checks${rolar ? ' rolar' : ''}" role="group">${[...lista, ...on.filter(x => !lista.includes(x))].map(x => `<label><input type="checkbox" data-chk="${b}|${i}|${k}" value="${esc(x)}"${on.includes(x) ? ' checked' : ''}> ${esc(x)}</label>`).join('')}</div>`;
+    };
     const delBtn = (b, i) => `<div class="col-auto d-flex align-items-end"><button class="btn btn-light btn-sm text-danger" type="button" data-del="${b}|${i}" aria-label="Remover linha"><i class="bi bi-x-lg"></i></button></div>`;
     const sigDisp = (s, item) => s ? (item ? `${s} — ${item.n}` : s) : '';
     const sigInput = (b, i, l, list, item) => `<input class="form-control form-control-sm fw-semibold" data-l="${b}|${i}|s" list="${list}" value="${esc(sigDisp(l.s, item))}" placeholder="sigla ou nome">`;
@@ -115,7 +121,7 @@
         if (!months.some(M => M.key === CUR)) CUR = months[0] ? months[0].key : null;
         const M = CUR ? monthObj(CUR) : null;
         $('#perNote').innerHTML = !multi ? '' : (isTV
-            ? `<div class="alert alert-info mb-0"><i class="bi bi-calendar3"></i><div>Período em ${months.length} meses: a TV gera <b>${months.length} PIs</b>, uma por mês (${months.map(x => esc(x.short) + ': dias ' + monthRange(x)).join(' · ')}), cada uma com sua grade, número e parcela (RN-17).</div></div>`
+            ? `<div class="alert alert-info mb-0"><i class="bi bi-calendar3"></i><div>Período em ${months.length} meses: a TV gera <b>uma PI por mês</b> (${months.map(x => esc(x.short) + ': dias ' + monthRange(x)).join(' · ')}), cada uma com sua grade, número e parcela (RN-17). Mídia avulsa (X) e patrocínio saem em PIs separadas.</div></div>`
             : (+v.ins || +v.pat ? `<div class="alert alert-info mb-0"><i class="bi bi-calendar3"></i><div>Período em ${months.length} meses: sai <b>uma PI</b>. Na grade, troque o mês pelas abas; no patrocínio, escolha o mês de cada linha (RN-18).</div></div>`
                 : `<div class="alert alert-info mb-0"><i class="bi bi-calendar3"></i><div>Período corrido em uma PI: o valor mensal é proporcional aos dias de cada mês (RN-19, RN-27).</div></div>`));
         // dlP: programas da grade · dlPat: planos de patrocínio de TV (PAT.xxx) com as vinhetas e cotas da praça escolhida
@@ -124,6 +130,7 @@
         h += `<datalist id="dlPat">${CAT.programas.filter(p => p.patTv).map(p => { const vs = vinsDe(p); return `<option value="${esc(p.s + ' — ' + p.n)}">${esc(Object.keys(vs).length ? Object.keys(vs).map(k => k + '" R$ ' + brl(vs[k])).join(' · ') : 'sem preço nesta praça')}</option>`; }).join('')}</datalist>`;
         h += `<datalist id="dlD">${CAT.formatos.filter(f => !f.legal).map(f => `<option value="${esc(f.s + ' — ' + f.n)}">${esc(f.mod + (f.p != null ? ' · R$ ' + brl(f.p) : ' · sob consulta'))}</option>`).join('')}</datalist>`;
         h += `<datalist id="dlA">${CAT.formatos.filter(f => f.legal).map(f => `<option value="${esc(f.s + ' — ' + f.n)}">${esc('R$ ' + brl(f.p) + ' por cm/col')}</option>`).join('')}</datalist>`;
+        const FMTS = B.listas['Formato programado'] || [], POS = B.listas['Posição no intervalo (TV)'] || [];
         const DURS = CAT.duracoes, COB = B.listas['Tipo de cobrança (rádio / TV)'] || [], COBD = B.listas['Cobrança (digital)'] || [];
 
         if (+v.ins) {
@@ -140,6 +147,8 @@
                     ${fld('col-8 col-md-2', 'Cobrança', `<select class="form-select form-select-sm" data-l="ins|${i}|cob">${opts(COB, l.cob || 'Avulsa')}</select>`)}
                     ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('ins', i, 'desc', l.desc, 'type="number" min="0" max="100" step="0.5"'))}
                     ${fld('col-6 col-md-2', 'Preço manual', inp('ins', i, 'man', l.man, 'type="number" min="0" step="0.01" placeholder="tabela"'))}
+                    ${fld('col-6 col-md-3', 'Formato programado', `<select class="form-select form-select-sm" data-l="ins|${i}|fmt">${opts(l.fmt && !FMTS.includes(l.fmt) ? [...FMTS, l.fmt] : FMTS, l.fmt)}</select>`)}
+                    ${isTV ? fld('col-6 col-md-4', 'Posição no intervalo', `<select class="form-select form-select-sm" data-l="ins|${i}|pos">${opts(l.pos && !POS.includes(l.pos) ? [...POS, l.pos] : POS, l.pos)}</select>`) : ''}
                     ${delBtn('ins', i)}</div>
                     <div class="info" id="ii${i}"></div>`;
                 if (M) {
@@ -160,7 +169,8 @@
         }
         if (+v.pat) {
             h += isTV
-                ? `<div class="gm-sub">Patrocínio de programas <small>cota da lista de patrocínios da praça ${esc(S.f.tab || '?')}, pela vinheta escolhida · valor = cota × nº de cotas</small></div>`
+                ? `<div class="gm-sub">Patrocínio de programas <small>cota da lista de patrocínios da praça ${esc(S.f.tab || '?')}, pela vinheta escolhida · valor = cota × nº de cotas</small></div>
+                    <div class="small-muted mb-2"><i class="bi bi-info-circle"></i> Com inserções avulsas (mídia X) na mesma campanha, o patrocínio sai em uma PI separada, com número e RP próprios.</div>`
                 : `<div class="gm-sub">Compra de patrocínios <small>esquema de inserções e valor da cota (${S.f.tab === 'NAC' ? 'nacional' : 'local'}) vêm da tabela · RN-26</small></div>`;
             S.pat.forEach((l, i) => {
                 const p = prog(l.s), vs = vinsDe(p), vk = Object.keys(vs);
@@ -173,7 +183,8 @@
                     ${fld('col-4 col-md-2 col-desc', 'Desc. %', inp('pat', i, 'desc', l.desc, 'type="number" min="0" max="100" step="0.5"'))}
                     ${fld('col-6 col-md-2', 'Preço manual', inp('pat', i, 'man', l.man, 'type="number" min="0" step="0.01" placeholder="tabela"'))}
                     ${isTV ? '' : fld('col-4 col-md-1', 'Outras ins.', inp('pat', i, 'out', l.out, 'type="number" min="0"'))}
-                    ${fld('col-md-6', 'Observação', inp('pat', i, 'obs', l.obs))}
+                    ${fld('col-md-6', 'Formato programado (marque um ou mais)', marcar('pat', i, 'fmt', l.fmt, FMTS))}
+                    ${fld('col-md-5', 'Observação', inp('pat', i, 'obs', l.obs))}
                     <div class="col-auto d-flex align-items-end gap-1"><button class="btn btn-light btn-sm" type="button" data-dup="pat|${i}" title="Duplicar para o mês seguinte"><i class="bi bi-copy"></i></button></div>${delBtn('pat', i)}</div>
                     <div class="info" id="pi${i}"></div></div>`;
             });
@@ -185,13 +196,16 @@
             const segDe = (...g) => [...new Set(segL.filter(([c]) => g.includes(c)).map(([, v]) => v))];
             const SEG = { sexo: segDe('Demográfico').filter(v => !/anos/.test(v)), idade: segDe('Demográfico').filter(v => /anos/.test(v)), int: segDe('Editoria', 'Interesses'), reg: segDe('Sinal') };
             const ta = (b, i, k, v, ph) => {
-                const sug = SEG[{ seg_idade: 'idade', seg_int: 'int', seg_reg: 'reg' }[k]] || [];
+                const sug = SEG[{ seg_idade: 'idade', seg_reg: 'reg' }[k]] || [];
                 return `<textarea class="form-control form-control-sm" rows="2" data-l="${b}|${i}|${k}" maxlength="400" placeholder="${esc(ph)}">${esc(v ?? '')}</textarea>`
                     + (sug.length ? `<select class="form-select form-select-sm mt-1" data-segadd="${b}|${i}|${k}" aria-label="Adicionar sugestão"><option value="">+ adicionar da lista</option>${sug.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>` : '');
             };
+            // cotas com entrega determinada no cadastro do formato (G1 Maranhão): o número vai para a PI e pode ser ajustado na linha
+            const entDet = d => ((/entrega determinada\D{0,5}([\d.]+)/i.exec((d && d.obs) || '') || [])[1] || '').replace(/\.$/, '');
             h += `<div class="gm-sub">Patrocínio e mídia digital <small>mensal = proporcional aos dias de cada mês · CPM = por mil impressões</small></div>`;
             S.dig.forEach((l, i) => {
                 const d = fmtD(l.s, false), cpm = d && d.mod === 'CPM', dai = d && d.cat === 'Globo DAI';
+                const x9 = entDet(d);
                 const qlab = !d ? 'Qtd' : cpm ? 'Impressões' : { Mensal: 'Cotas', 'Diária': 'Diárias', Unidade: 'Quantidade', Pacote: 'Pacotes' }[d.mod] || 'Qtd';
                 h += `<div class="gm-line" id="lg${i}"><div class="row g-2 align-items-end">
                     ${fld('col-md-5', 'Formato (sigla — nome)', sigInput('dig', i, l, 'dlD', d))}
@@ -203,9 +217,11 @@
                     ${dai ? `<div class="col-12"><div class="small fw-semibold mt-1">Segmentação <span class="text-muted fw-normal">· em cada campo, Enter separa mais de um valor</span></div></div>
                     ${fld('col-6 col-md-2', 'Sexo', `<select class="form-select form-select-sm" data-l="dig|${i}|seg_sexo">${opts(SEG.sexo, l.seg_sexo)}</select>`)}
                     ${fld('col-6 col-md-2', 'Idade', ta('dig', i, 'seg_idade', l.seg_idade, 'ex.: 35–59 anos'))}
-                    ${fld('col-md-3', 'Interesse', ta('dig', i, 'seg_int', l.seg_int, 'ex.: Saúde e Bem-estar'))}
-                    ${fld('col-md-2', 'Região', ta('dig', i, 'seg_reg', l.seg_reg, 'São Luís e região'))}
-                    ${fld('col-md-3', 'Outras (classe social etc.)', ta('dig', i, 'seg', l.seg, 'ex.: Classes CDE'))}` : ''}
+                    ${fld('col-md-4', 'Interesse (marque um ou mais)', marcar('dig', i, 'seg_int', l.seg_int, SEG.int, true))}
+                    ${fld('col-md-4', 'Classe social (marque uma ou mais)', marcar('dig', i, 'seg_cls', l.seg_cls, ['A', 'B', 'C', 'D', 'E']))}
+                    ${fld('col-md-3', 'Região', ta('dig', i, 'seg_reg', l.seg_reg, 'São Luís e região'))}
+                    ${fld('col-md-4', 'Outras segmentações', ta('dig', i, 'seg', l.seg, 'só se não houver campo próprio'))}` : ''}
+                    ${x9 ? fld('col-6 col-md-3', 'Entrega determinada (impressões)', inp('dig', i, 'entd', l.entd, `type="number" min="0" step="1000" placeholder="${x9}"`)) : ''}
                     ${fld('col-md-6', 'Observação', inp('dig', i, 'obs', l.obs))}${delBtn('dig', i)}</div>
                     <div class="info" id="gi${i}"></div></div>`;
             });
@@ -288,8 +304,8 @@
     }
 
     function renderParcs() {
-        const tv = R && R.splitTV, ms = R ? R.months : [];
-        let h = tv ? `<div class="alert alert-info"><i class="bi bi-info-circle"></i><div>TV em ${ms.length} meses: cada PI mensal leva uma parcela com o valor dela; sem data, vence no último dia útil do mês seguinte (RN-20). Para escolher as datas, crie ${ms.length} parcelas, uma por mês, na ordem.</div></div>` : '';
+        const ms = R ? R.months : [], tv = R && R.splitTV && ms.length > 1;
+        let h = tv ? `<div class="alert alert-info"><i class="bi bi-info-circle"></i><div>TV em ${ms.length} meses: cada PI leva uma parcela com o valor dela; sem data, vence no último dia útil do mês seguinte (RN-20). Para escolher as datas, crie ${ms.length} parcelas, uma por mês, na ordem.</div></div>` : '';
         h += S.parc.map((p, i) => `<div class="row g-2 mb-1 align-items-end"><div class="col-6 col-md-3">${i === 0 ? '<label class="form-label small mb-1">Vencimento</label>' : ''}<input class="form-control form-control-sm" type="date" data-l="parc|${i}|venc" value="${esc(p.venc || '')}" aria-label="Vencimento da parcela ${i + 1}"></div>
             <div class="col-5 col-md-3">${i === 0 ? '<label class="form-label small mb-1">Valor (R$)</label>' : ''}<input class="form-control form-control-sm text-end" type="number" min="0" step="0.01" data-l="parc|${i}|val" value="${esc(p.val ?? '')}" ${tv ? 'disabled placeholder="valor da PI do mês"' : ''} aria-label="Valor da parcela ${i + 1}"></div>
             <div class="col-1"><span class="small-muted">${i + 1}ª${tv && ms[i] ? ' · ' + esc(ms[i].short) : ''}</span></div>${delBtn('parc', i)}</div>`).join('');
@@ -308,6 +324,7 @@
             const erros = (x.out || []).length || (x.noAir || []).length || x.nome === 'Sigla não cadastrada' || x.semPreco;
             box && box.classList.toggle('erro', !!erros);
             el.innerHTML = [x.nome === 'Sigla não cadastrada' ? '<span class="bad">sigla não cadastrada</span>' : `<span><b>${esc(x.nome)}</b> · ${esc(x.dias || 'dias não informados')}</span>`,
+                (x.extra || []).length ? `<span><b>${esc(x.extra.join(' · '))}</b>${x.acr ? ' (+' + pctTxt(x.acr) + '% no preço de tabela)' : ''}</span>` : '',
                 x.idx != null ? `<span>índice <b>${String(x.idx).replace('.', ',')}</b></span>` : '',
                 `<span>unitário ${x.unit != null ? '<b>R$ ' + brl(x.unit) + '</b>' : '<span class="bad">sem preço' + (l.dur ? ' — informe o preço manual' : ' — escolha a duração') + '</span>'}</span>`,
                 `<span><b>${num(x.n)}</b> inserção(ões)${R.multi ? ' (' + Object.entries(x.per || {}).filter(([, n]) => n).map(([k, n]) => monthObj(k).short + ': ' + n).join(' · ') + ')' : ''}</span>`,
@@ -320,7 +337,7 @@
                 ? `<span><b>${esc(x.nome)}</b>${x.mes ? ' · ' + esc(x.mes) : ''}</span><span>${x.vin ? 'vinheta de ' + x.vin + '"' : 'sem vinheta na praça'}</span><span>${x.valor != null ? 'cota R$ ' + brl(x.valor / x.cot) + ' × ' + x.cot : '<span class="bad">sem preço nesta praça — informe o preço manual</span>'}</span><span>total <b>R$ ${brl(x.total)}</b></span>`
                 : `<span><b>${esc(x.nome)}</b>${x.mes ? ' · ' + esc(x.mes) : ''}</span><span>esquema ${x.esq.map((n, k) => n ? n + ' ' + ['30"', '60"', 'vinh.', 'flash', 'test.', 'entrev.'][k] : '').filter(Boolean).join(' + ') || '—'}</span><span><b>${num(x.n)}</b> inserções</span><span>${x.valor != null ? 'cota R$ ' + brl(x.valor / x.cot) + ' × ' + x.cot : '<span class="bad">sem preço de cota</span>'}</span><span>total <b>R$ ${brl(x.total)}</b></span>`; });
         (R.dig || []).forEach(x => { const el = $('#gi' + x.li); if (!el) return;
-            el.innerHTML = x.nome === 'Sigla não cadastrada' ? '<span class="bad">sigla não cadastrada</span>' : `<span><b>${esc(x.nome)}</b> · ${esc(x.mod)}</span>${x.mod === 'Mensal' ? `<span>${num(x.dias)} dia(s) · ${esc((x.mdet || []).join(' + '))} = ${num(x.meses, 4)} mês</span>` : ''}${x.estoque ? (() => { const lim = x.estoque.por === 'dia' ? ' por dia' : (x.estoque.por === 'mes' ? ' no mês' : ''); return x.estoque.excede ? `<span class="bad">sem cota livre em ${esc(x.estoque.cheios)} (limite de ${x.estoque.cap}${lim})</span>` : `<span>${x.estoque.livres} de ${x.estoque.cap} livre(s)${lim || ' no período'}</span>`; })() : ''}<span>${x.unit != null ? (x.mod === 'CPM' ? 'CPM R$ ' : 'R$ ') + brl(x.unit) : '<span class="bad">sob consulta — informe o preço manual</span>'}</span>${x.cpmSemEnt ? '<span class="bad">informe as impressões</span>' : ''}<span>tabela R$ ${brl(x.tab)} · total <b>R$ ${brl(x.total)}</b></span>`; });
+            el.innerHTML = x.nome === 'Sigla não cadastrada' ? '<span class="bad">sigla não cadastrada</span>' : `<span><b>${esc(x.nome)}</b> · ${esc(x.mod)}</span>${x.entdet ? `<span><b>${esc(x.entdet.txt)}</b></span>` : ''}${x.mod === 'Mensal' ? `<span>${num(x.dias)} dia(s) · ${esc((x.mdet || []).join(' + '))} = ${num(x.meses, 4)} mês</span>` : ''}${x.estoque ? (() => { const lim = x.estoque.por === 'dia' ? ' por dia' : (x.estoque.por === 'mes' ? ' no mês' : ''); return x.estoque.excede ? `<span class="bad">sem cota livre em ${esc(x.estoque.cheios)} (limite de ${x.estoque.cap}${lim})</span>` : `<span>${x.estoque.livres} de ${x.estoque.cap} livre(s)${lim || ' no período'}</span>`; })() : ''}<span>${x.unit != null ? (x.mod === 'CPM' ? 'CPM R$ ' : 'R$ ') + brl(x.unit) : '<span class="bad">sob consulta — informe o preço manual</span>'}</span>${x.cpmSemEnt ? '<span class="bad">informe as impressões</span>' : ''}<span>tabela R$ ${brl(x.tab)} · total <b>R$ ${brl(x.total)}</b></span>`; });
         (R.avi || []).forEach(x => { const el = $('#vi' + x.li); if (!el) return;
             el.innerHTML = `<span><b>${esc(x.nome || 'escolha o tipo')}</b></span><span>${num(x.cmcol, 1)} cm/col × ${x.pub} publicação(ões) × ${x.unit != null ? 'R$ ' + brl(x.unit) : '<span class="bad">sem preço</span>'}</span><span>total <b>R$ ${brl(x.total)}</b></span>`; });
         (R.prj || []).forEach(x => { const el = $('#ji' + x.li); if (!el) return;
@@ -339,6 +356,9 @@
 
     const PASSOS = [['s1', 'Identificação'], ['s2', 'Comercial'], ['s3', 'Cliente'], ['s4', 'Campanha'], ['s5', 'Mídia'], ['s6', 'Entregas'], ['s7', 'Financeiro'], ['s8', 'Aprovações']];
     const goOf = c => c.code === 'D06' || c.code === 'D10' ? 's8' : c.code === 'D07' ? 's7' : (c.code === 'D09' || c.code === 'D13') ? 's6' : c.go;
+
+    // PIs que a campanha de TV gera: por mês e, com mídia avulsa e patrocínio juntos, uma para cada tipo
+    const nomeParte = p => p.short + (p.tipo === 'pat' ? ' patrocínio' : p.tipo === 'ins' ? ' mídia avulsa (X)' : '');
 
     function renderResumo() {
         const v = V();
@@ -361,7 +381,8 @@
         linhas.push(['Líquido a faturar', 'R$ ' + brl(T.liq), 'liq']);
         if (T.nIns) linhas.push(['Inserções', num(T.nIns)]);
         if (R.isTV && T.imp) linhas.push(['Impactos · GRP', num(T.imp) + ' · ' + num(T.grp, 1)], ['CPM', 'R$ ' + brl(T.cpm)]);
-        if (R.splitTV) linhas.push(['PIs que serão geradas', String(R.months.length) + ' (uma por mês)']);
+        if (R.splitTV) linhas.push(['PIs que serão geradas', R.partes.length + ': ' + R.partes.map(nomeParte).join(' · ')]);
+        $('#rpPatBox').hidden = !(R.partes || []).some(p => p.tipo === 'pat');
         $('#rTot').innerHTML = linhas.map(([a, b, c]) => `<dt>${esc(a)}</dt><dd class="${c || ''}">${esc(b)}</dd>`).join('');
         $('#totais').innerHTML = [['Valor de tabela', T.tab], ['Desconto nominal', T.desc], ['Bonificado', T.bonif], ...(T.mult ? [['Multiplicidade', T.mult]] : []), ['Negociado', T.neg], ['Comissão agência', T.com], ['Líquido a faturar', T.liq]]
             .map(([a, b]) => `<div><span>${a}</span><b>R$ ${brl(b)}</b></div>`).join('');
@@ -412,7 +433,8 @@
             if (R.executivo) Object.assign(S.f, R.executivo);
             ['exec', 'mat', 'gestor', 'ccom'].forEach(k => { const el = $(`[data-f="${k}"]`); if (el) el.value = S.f[k] || ''; });
             updateInfos(); renderResumo(); updateMult();
-            if (R.splitTV !== (renderParcs.ultimo ?? null)) { renderParcs.ultimo = R.splitTV; renderParcs(); }
+            const tvMeses = R.splitTV && R.months.length > 1;
+            if (tvMeses !== (renderParcs.ultimo ?? null)) { renderParcs.ultimo = tvMeses; renderParcs(); }
         } catch (e) { if (e.name !== 'AbortError') $('#rMsg').textContent = e.message; }
     }
     async function salvar() {
@@ -451,7 +473,11 @@
     form.addEventListener('submit', e => e.preventDefault());
     form.addEventListener('input', e => {
         const t = e.target;
-        if (t.dataset.f) { S.f[t.dataset.f] = t.value; }
+        if (t.dataset.chk) {
+            const [b, i, k] = t.dataset.chk.split('|'); if (!S[b][+i]) return;
+            S[b][+i][k] = $$(`[data-chk="${t.dataset.chk}"]`).filter(x => x.checked).map(x => x.value).join('\n');
+        }
+        else if (t.dataset.f) { S.f[t.dataset.f] = t.value; }
         else if (t.dataset.l) { const [b, i, k] = t.dataset.l.split('|'); if (!S[b][+i]) return; S[b][+i][k] = t.value; }
         else if (t.dataset.g) {
             const [i, d] = t.dataset.g.split('|'); const v = t.value.replace(/\D/g, ''); t.value = v;
@@ -533,7 +559,7 @@
         if (b.id === 'pGo') {
             if (!R) return;
             try {
-                const r = await api('/api/pis/parcelas', { method: 'POST', body: { liquido: R.T.liq, quantidade: +$('#pN').value || 1, primeiro: $('#pD').value || S.f.fim || B.hoje, tv: R.splitTV, meses: R.months.length } });
+                const r = await api('/api/pis/parcelas', { method: 'POST', body: { liquido: R.T.liq, quantidade: +$('#pN').value || 1, primeiro: $('#pD').value || S.f.fim || B.hoje, tv: R.splitTV && R.months.length > 1, meses: R.months.length } });
                 S.parc = r.parcelas; renderParcs(); agendar();
             } catch (err) { toast(err.message, 'error'); }
             return;
@@ -565,7 +591,7 @@
         const pend = R.C.filter(c => c.st !== 'OK' && !c.posterior).length;
         const msg = pend
             ? `Há ${pend} pendência(s). A PI será gerada com número, mas sai como RASCUNHO (não vai para a Conferência). Gerar mesmo assim?`
-            : (R.splitTV ? `Serão geradas ${R.months.length} PIs (uma por mês), cada uma com seu número. Confirmar?` : 'Gerar a PI agora? Ela recebe o número e vai para a Conferência.');
+            : (R.splitTV ? `Serão geradas ${R.partes.length} PIs (${R.partes.map(nomeParte).join(', ')}), cada uma com seu número. Confirmar?` : 'Gerar a PI agora? Ela recebe o número e vai para a Conferência.');
         if (!await confirmar(msg, { titulo: 'Gerar PI', botao: 'Gerar PI', perigo: false })) return;
         clearTimeout(tSave);
         const btn = $('#bGerar'); btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Gerando…';
@@ -577,7 +603,7 @@
             $('#mGeradaBody').innerHTML = r.pis.map(p => `<div class="d-flex align-items-center gap-2 border rounded p-2 mb-2"><div class="flex-grow-1"><b>${esc(p.numero)}</b> <span class="st st-${esc(norm(p.situacao).replace(/[^a-z0-9]+/g, '-'))}">${esc(p.situacao)}</span>
                 ${p.pendencias ? `<div class="small text-red">${p.pendencias} pendência(s): corrija e gere de novo (o número é mantido).</div>` : '<div class="small text-success">Enviada à Conferência.</div>'}</div>
                 <a class="btn btn-outline-primary btn-sm" href="${esc(p.excel)}"><i class="bi bi-file-earmark-excel"></i> Baixar Excel</a><a class="btn btn-outline-primary btn-sm" href="${esc(p.pdf)}"><i class="bi bi-file-earmark-pdf"></i> Baixar PDF</a><a class="btn btn-light btn-sm" href="${esc(p.link)}">Abrir</a></div>`).join('')
-                + (r.grupo ? `<div class="small-muted">PIs mensais ligadas: ${esc(r.grupo)}</div>` : '');
+                + (r.grupo ? `<div class="small-muted">PIs da mesma campanha: ${esc(r.grupo)}</div>` : '');
             $('#mGeradaVer').href = r.pis[0].link;
             new bootstrap.Modal($('#mGerada'), { backdrop: 'static', keyboard: false }).show();
         } catch (err) {

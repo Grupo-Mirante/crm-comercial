@@ -51,7 +51,7 @@ if ($cliente) {
             <tr><td class="small-muted">Situação cadastral</td><td colspan="2"><?= $cliente ? selo($cliente['situacao_cadastral']) : '—' ?></td></tr>
             </tbody></table></div></div>
         <div class="card mb-3"><div class="card-header"><i class="bi bi-briefcase"></i> Comercial, agência e aprovações</div><div class="card-body"><dl class="dl-grid mb-0">
-            <div><dt>Executivo · matrícula</dt><dd><?= e(($f['exec'] ?? '') . ' · ' . ($f['mat'] ?? '')) ?></dd></div>
+            <div><dt>Executivo · código</dt><dd><?= e(($f['exec'] ?? '') . ' · ' . ($f['mat'] ?? '')) ?></dd></div>
             <div><dt>Gestor</dt><dd><?= e($f['gestor'] ?? '—') ?></dd></div>
             <div><dt>Venda</dt><dd><?= e($pi['venda']) ?><?= $pi['venda'] === 'Agência' ? ' · ' . e($pi['agencia_razao']) . ' · ' . number_format((float) $pi['comissao_pct'], 2, ',', '.') . '%' : '' ?></dd></div>
             <?php if ($agencia): $venc = $agencia['carta_validade'] && $agencia['carta_validade'] < $pi['data_emissao']; ?><div><dt>Carta de credenciamento</dt><dd class="<?= $venc ? 'text-red fw-semibold' : '' ?>"><?= e(($agencia['carta_numero'] ?? '—') . ' · ' . (data_br($agencia['carta_validade']) ?: 'sem validade')) ?></dd></div><?php endif; ?>

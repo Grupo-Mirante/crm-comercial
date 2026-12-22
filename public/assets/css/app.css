@@ -356,3 +356,8 @@ a.kpi:hover { border-color: var(--gm-navy); box-shadow: 0 4px 14px rgba(31,58,95
 .inst-passos li { margin-bottom: .35rem; }
 .inst-foot { text-align: center; font-size: .8rem; color: var(--gm-gray-500); padding: 1rem; }
 @media (max-width: 575px) { .inst-card { padding: 1.25rem; } .inst-top { padding: 1rem; } .inst-top span { display: none; } .inst-btn-alinhado { padding-top: 0; } }
+
+/* Nova PI: caixinhas de múltipla escolha (formato programado, interesses e classes do Globo DAI) */
+.gm-checks { display: flex; flex-wrap: wrap; gap: .2rem .9rem; border: 1px solid var(--bs-border-color); border-radius: .25rem; padding: .3rem .5rem; font-size: .82rem; background: #fff; }
+.gm-checks label { display: inline-flex; align-items: center; gap: .3rem; cursor: pointer; white-space: nowrap; }
+.gm-checks.rolar { max-height: 9rem; overflow-y: auto; }

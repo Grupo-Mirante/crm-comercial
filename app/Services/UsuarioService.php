@@ -11,7 +11,7 @@ use App\Core\ValidationException;
 /**
  * Cadastro de usuários.
  *  RN-75  só o administrador cadastra; usuário novo e senha redefinida recebem senha provisória, mostrada uma vez
- *  RN-76  nome, matrícula e gestor do executivo vêm daqui (não podem ser trocados na PI)
+ *  RN-76  nome, código do executivo (coluna matricula) e gestor do executivo vêm daqui (não podem ser trocados na PI)
  *  RN-77  não se desativa nem se rebaixa o único administrador ativo
  */
 final class UsuarioService
@@ -151,7 +151,7 @@ final class UsuarioService
             $e['perfil_id'] = 'Escolha o perfil.';
         } elseif (in_array($perfil['codigo'], ['exec', 'vend'], true)) {
             if ($d['matricula'] === null) {
-                $e['matricula'] = 'Executivo e vendedor precisam de matrícula (sai na PI).';
+                $e['matricula'] = 'Executivo e vendedor precisam do código do executivo (sai na PI).';
             }
             if ($d['gestor_id'] === null) {
                 $e['gestor_id'] = 'Executivo e vendedor precisam de gestor comercial (sai na PI).';

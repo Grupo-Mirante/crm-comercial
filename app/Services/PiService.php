@@ -29,7 +29,7 @@ final class PiService
     public const ENCERRADAS = ['Cancelada', 'Substituída'];
 
     /**
-     * RN-76 — nome, matrícula, gestor e contato do executivo vêm do cadastro de usuários.
+     * RN-76 — nome, código do executivo (coluna matricula), gestor e contato do executivo vêm do cadastro de usuários.
      * Quem tem pis.editar_outras pode emitir em nome de um executivo da sua visão.
      * @param array<string,mixed> $S
      * @return array{0:array<string,mixed>,1:array<string,mixed>} [estado, executivo]
@@ -242,25 +242,25 @@ final class PiService
             $emissao = (string) ($S['f']['emissao'] ?? '') ?: date('Y-m-d');
             $anoEmissao = (int) substr($emissao, 0, 4);
             if ($R['splitTV']) {
-                $chaves = array_map(fn ($M) => $M['key'], $R['months']);
-                $S['f']['nums'] = (array) ($S['f']['nums'] ?? []);
+                $chaves = array_column($R['partes'], 'key');
+                $S['f']['nums'] = self::numerosPorParte($S['f'], $R, $proprias);
                 foreach (array_keys($S['f']['nums']) as $mk) {
                     if (!in_array($mk, $chaves, true) && $S['f']['nums'][$mk] !== '') {
-                        throw new BusinessException("O período mudou e a PI {$S['f']['nums'][$mk]} ficaria sem mês. Cancele essa PI mensal ou use Cancela/substitui.");
+                        throw new BusinessException("O período mudou e a PI {$S['f']['nums'][$mk]} ficaria sem mídia. Cancele essa PI ou use Cancela/substitui.");
                     }
                 }
                 if (trim((string) ($S['f']['num'] ?? '')) !== '' && !in_array((string) $S['f']['num'], $S['f']['nums'], true)) {
                     throw new BusinessException('Esta PI de TV era de um mês só e agora atravessa meses: use Cancela/substitui para dividi-la por mês.');
                 }
-                foreach ($R['months'] as $M) {
-                    if (empty($S['f']['nums'][$M['key']])) {
-                        $S['f']['nums'][$M['key']] = NumeracaoService::proximo($vid, (int) $M['y'])['numero'];
+                foreach ($R['partes'] as $P) {
+                    if (empty($S['f']['nums'][$P['key']])) {
+                        $S['f']['nums'][$P['key']] = NumeracaoService::proximo($vid, (int) $P['y'])['numero'];
                     }
                 }
                 $S['f']['num'] = '';
             } else {
                 if (!empty($S['f']['nums']) && count(array_filter((array) $S['f']['nums'])) > 1) {
-                    throw new BusinessException('Esta PI de TV estava dividida por mês e agora cabe em um mês: cancele as PIs mensais que sobram ou use Cancela/substitui.');
+                    throw new BusinessException('Esta campanha de TV estava dividida em mais de uma PI e agora cabe em uma só: cancele as PIs que sobram ou use Cancela/substitui.');
                 }
                 if (!empty($S['f']['nums']) && trim((string) ($S['f']['num'] ?? '')) === '') {
                     $S['f']['num'] = (string) reset($S['f']['nums']);
@@ -292,9 +292,16 @@ final class PiService
                 }
             }
 
+            // A aprovação do gestor vale para a campanha inteira: a PI só de mídia avulsa (ou só de patrocínio) pode ter desconto
+            // médio maior que o da campanha, sem que as condições aprovadas tenham mudado.
+            $calcParte = $calc;
+            if (count($partes) > 1 && ($R['aprovacao']['ok'] ?? false)) {
+                $aprovada = $R['aprovacao'];
+                $calcParte = new CalculadoraPi(new ContextoCalculo($ctx->catalogo, $ctx->projetos, $ctx->ocupadas, fn () => $aprovada, $ctx->hoje, $ctx->estoque, $ctx->poupanca));
+            }
             $gravadas = [];
             foreach ($partes as $s) {
-                $Rp = $calc->calcular($s);
+                $Rp = $calcParte->calcular($s);
                 $old = $proprias[$s['f']['num']] ?? null;
                 $gravadas[] = self::gravarParte($S, $s, $Rp, $old, $exec, $clienteId, $agenciaId, $grupoId, $reservaId, $subst, $R['poup']);
             }
@@ -326,6 +333,33 @@ final class PiService
             Database::query('DELETE FROM pi_rascunhos WHERE id = ? AND usuario_id = ?', [$rascunhoId, Auth::id()]);
         }
         return ['pis' => $resultado['pis'], 'grupo' => $resultado['grupo']];
+    }
+
+    /**
+     * Números já dados às PIs da campanha de TV, por parte (mês, ou mês + patrocínio separado). Quando a campanha passa a ter
+     * mídia avulsa e patrocínio, o número existente fica com a PI do mesmo tipo de mídia que ela já tinha.
+     * @param array<string,mixed> $f @param array<string,mixed> $R @param array<string,array<string,mixed>> $proprias
+     * @return array<string,string>
+     */
+    private static function numerosPorParte(array $f, array $R, array $proprias): array
+    {
+        $nums = array_filter((array) ($f['nums'] ?? []));
+        $num = trim((string) ($f['num'] ?? ''));
+        if ($num !== '' && !$nums && count($R['months']) === 1) {
+            $nums[$R['months'][0]['key']] = $num;
+        }
+        foreach ($R['partes'] as $P) {
+            $n = $nums[$P['mes']] ?? null;
+            if ($P['tipo'] !== 'pat' || $n === null || !empty($nums[$P['key']]) || !isset($proprias[$n])) {
+                continue;
+            }
+            $blocos = array_column(Database::all('SELECT DISTINCT bloco FROM pi_itens WHERE pi_id = ?', [(int) $proprias[$n]['id']]), 'bloco');
+            if (in_array('patrocinio', $blocos, true) && !in_array('insercao', $blocos, true)) {
+                $nums[$P['key']] = $n;
+                unset($nums[$P['mes']]);
+            }
+        }
+        return $nums;
     }
 
     /**
@@ -475,7 +509,7 @@ final class PiService
                 'mes_ref' => $x['M']['key'] ?? null, 'duracao_seg' => ((int) ($l['dur'] ?? 0)) ?: null, 'indice' => $x['idx'], 'cobranca' => $x['cob'], 'quantidade' => $x['n'],
                 'preco_unitario' => $x['unit'] !== null ? round($x['unit'], 2) : null, 'preco_manual' => (float) ($l['man'] ?? 0) > 0 ? 1 : 0, 'desconto_pct' => round((float) $x['desc'], 2),
                 'valor_tabela' => round($x['bruto'], 2), 'valor_total' => round($x['total'], 2), 'valor_bonificado' => round($x['bonif'], 2),
-                'grp' => $x['grp'] ? round($x['grp'], 5) : null, 'impactos' => $x['imp'] ?: null, 'detalhes' => json_encode(['dias' => $x['dias']], JSON_UNESCAPED_UNICODE),
+                'grp' => $x['grp'] ? round($x['grp'], 5) : null, 'impactos' => $x['imp'] ?: null, 'detalhes' => json_encode(['dias' => $x['dias'], 'extra' => $x['extra'] ?? []], JSON_UNESCAPED_UNICODE),
             ]);
             if ($x['M']) {
                 foreach ($x['g'] as $d => $q) {
@@ -491,7 +525,7 @@ final class PiService
                 'mes_ref' => $x['mk'] ?: null, 'duracao_seg' => $x['vin'] ?? null, 'cobranca' => $x['cob'], 'quantidade' => $x['cot'], 'preco_unitario' => $x['valor'] !== null ? round($x['valor'] / $x['cot'], 2) : null,
                 'preco_manual' => (float) ($x['l']['man'] ?? 0) > 0 ? 1 : 0, 'desconto_pct' => round((float) $x['desc'], 2), 'valor_tabela' => round((float) ($x['valor'] ?? 0), 2),
                 'valor_total' => round($x['total'], 2), 'valor_bonificado' => round($x['bonif'], 2), 'observacao' => mb_substr(trim((string) ($x['l']['obs'] ?? '')), 0, 255) ?: null,
-                'detalhes' => json_encode(array_filter(['dias' => $x['dias'], 'insercoes' => $x['n'], 'vinheta_seg' => $x['vin'] ?? null], fn ($v) => $v !== null), JSON_UNESCAPED_UNICODE),
+                'detalhes' => json_encode(array_filter(['dias' => $x['dias'], 'extra' => $x['extra'] ?? [], 'insercoes' => $x['n'], 'vinheta_seg' => $x['vin'] ?? null], fn ($v) => $v !== null), JSON_UNESCAPED_UNICODE),
             ]);
             [$a, $b, $c, $d, $e, $g] = $x['esq'];
             Database::insert('pi_patrocinios', ['pi_item_id' => $itemId, 'ins_30' => $a, 'ins_60' => $b, 'vinheta' => $c, 'flash' => $d, 'testemunhal' => $e, 'entrevista' => $g, 'outras' => $x['outras']]);
@@ -503,7 +537,7 @@ final class PiService
                 'data_inicio' => $x['ini'] ?: null, 'data_fim' => $x['fim'] ?: null, 'preco_unitario' => $x['unit'] !== null ? round($x['unit'], 2) : null,
                 'preco_manual' => (float) ($x['l']['man'] ?? 0) > 0 ? 1 : 0, 'desconto_pct' => round((float) $x['desc'], 2), 'valor_tabela' => round($x['tab'], 2),
                 'valor_total' => round($x['total'], 2), 'valor_bonificado' => round($x['bonif'], 2), 'observacao' => mb_substr(trim((string) ($x['l']['obs'] ?? '')), 0, 255) ?: null,
-                'detalhes' => json_encode(['modelo' => $x['mod'], 'dias' => $x['dias'], 'meses' => $x['meses'], 'proporcao' => $x['mdet'], 'formato' => $x['formato']], JSON_UNESCAPED_UNICODE),
+                'detalhes' => json_encode(['modelo' => $x['mod'], 'dias' => $x['dias'], 'meses' => $x['meses'], 'proporcao' => $x['mdet'], 'formato' => $x['formato'], 'extra' => array_values(array_filter([...($x['segs'] ?? []), $x['entdet']['txt'] ?? '']))], JSON_UNESCAPED_UNICODE),
             ]);
         }
         foreach ($R['avi'] as $x) {

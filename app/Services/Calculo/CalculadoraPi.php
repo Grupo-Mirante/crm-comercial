@@ -42,24 +42,67 @@ final class CalculadoraPi
     }
 
     /**
-     * Segmentação da linha digital (Globo DAI), um item por linha: Sexo, Idade, Interesse, Região e outras.
+     * Segmentação da linha digital (Globo DAI), um item por linha: Sexo, Idade, Classe social, Interesse, Região e outras.
      * Em cada campo, Enter ou ";" separa valores (saem juntos, por vírgula). "seg" = outras segmentações (e o campo único antigo).
      * @param array<string,mixed> $l
      * @return list<string>
      */
     public static function segmentacao(array $l): array
     {
-        $lista = fn ($v) => array_values(array_filter(array_map('trim', preg_split('/[\r\n;]+/', self::txt($v)) ?: []), fn ($x) => $x !== ''));
         $out = [];
-        foreach (['seg_sexo' => 'Sexo', 'seg_idade' => 'Idade', 'seg_int' => 'Interesse', 'seg_reg' => 'Região'] as $k => $rot) {
-            if ($v = $lista($l[$k] ?? '')) {
+        foreach (['seg_sexo' => 'Sexo', 'seg_idade' => 'Idade', 'seg_cls' => 'Classe social', 'seg_int' => 'Interesse', 'seg_reg' => 'Região'] as $k => $rot) {
+            if ($v = self::valores($l[$k] ?? '')) {
                 $out[] = $rot . ': ' . implode(', ', $v);
             }
         }
-        foreach ($lista($l['seg'] ?? '') as $v) {
+        foreach (self::valores($l['seg'] ?? '') as $v) {
             $out[] = $v;
         }
         return $out;
+    }
+
+    /** Campo com mais de um valor (caixinhas ou digitado): Enter ou ";" separa. @return list<string> */
+    private static function valores(mixed $v): array
+    {
+        return array_values(array_filter(array_map('trim', preg_split('/[\r\n;]+/', self::txt($v)) ?: []), fn ($x) => $x !== ''));
+    }
+
+    /**
+     * Acréscimo (%) da posição no intervalo, lido da própria opção da lista, ex.: "Primeiríssima (+10%)" = 10.
+     * Opção sem "(+N%)" não muda o preço. O administrador ajusta em Cadastros > Listas.
+     */
+    public static function acrescimoPosicao(string $posicao): float
+    {
+        return preg_match('/\(\+\s*(\d{1,2}(?:[.,]\d+)?)\s*%\)/u', $posicao, $m) ? (float) str_replace(',', '.', $m[1]) : 0.0;
+    }
+
+    /** Posição sem o acréscimo, como sai na PI: "Primeiríssima (+10%)" → "Primeiríssima". */
+    private static function nomePosicao(string $posicao): string
+    {
+        return trim((string) preg_replace('/\s*\(\+[^)]*\)/u', '', $posicao));
+    }
+
+    /**
+     * Entrega determinada do formato digital (ex.: cotas do G1 Maranhão): o número informado na linha ou, sem ele,
+     * o da observação do formato no cadastro ("2 cotas; Ret. médio entrega determinada 96.000 (10%)").
+     * @param array<string,mixed> $l @param array<string,mixed>|null $d
+     * @return array{n:int,peca:string,txt:string}|null
+     */
+    public static function entregaDeterminada(array $l, ?array $d, string $modelo): ?array
+    {
+        $peca = '';
+        $n = 0;
+        foreach (explode(';', (string) ($d['observacao'] ?? '')) as $parte) {
+            if (preg_match('/^(.*?)entrega determinada\D{0,5}([\d.]+)/iu', $parte, $m)) {
+                $peca = trim(str_ireplace('Ret. ', 'Retângulo ', trim($m[1])));
+                $n = (int) str_replace('.', '', $m[2]);
+            }
+        }
+        $n = (int) self::num($l['entd'] ?? 0) ?: $n;
+        if ($n <= 0) {
+            return null;
+        }
+        return ['n' => $n, 'peca' => $peca, 'txt' => 'Entrega determinada' . ($peca !== '' ? " ({$peca})" : '') . ': ' . number_format($n, 0, ',', '.') . ' impressões' . ($modelo === 'Mensal' ? ' por mês' : '') . (self::num($l['qtd'] ?? 1) > 1 ? ', por cota' : '')];
     }
 
     private static function txt(mixed $v): string
@@ -115,12 +158,15 @@ final class CalculadoraPi
                 $idx = ($isTV && $dur === 15 && $p) ? ($p['indice_15s'] !== null ? (float) $p['indice_15s'] : $cat->indiceDuracao(15)) : $cat->indiceDuracao($dur);
             }
             $man = self::num($l['man'] ?? 0);
+            $posTxt = $isTV ? self::txt($l['pos'] ?? '') : '';
+            $extra = array_values(array_filter([...self::valores($l['fmt'] ?? ''), self::nomePosicao($posTxt)], fn ($x) => $x !== ''));
             if ($man > 0) {
                 $unit = $man;
             } elseif ($p && $dur) {
                 if ($isTV) {
                     $b = $p['t'][$tab] ?? null;
-                    $unit = ($b && $idx) ? $b * $idx : null;
+                    // posição determinada no intervalo: acréscimo da lista sobre o preço de tabela (o preço manual já é o final)
+                    $unit = ($b && $idx) ? $b * $idx * (1 + self::acrescimoPosicao($posTxt) / 100) : null;
                 } else {
                     $r = $p['r'][$dur . $tab] ?? null;
                     $unit = $r ?: null;
@@ -133,7 +179,7 @@ final class CalculadoraPi
             $cob = self::txt($l['cob'] ?? '') ?: 'Avulsa';
             $desc = self::num($l['desc'] ?? 0);
             $agg = ['li' => $li, 'l' => $l, 'p' => $p ? self::resumoPrograma($p) : null, 'n' => 0, 'total' => 0.0, 'per' => [], 'out' => [], 'noAir' => [],
-                'unit' => $unit, 'idx' => $idx, 'semPreco' => $semPreco, 'nome' => $nome, 'dias' => $diasTxt, 'grp' => 0.0];
+                'unit' => $unit, 'idx' => $idx, 'semPreco' => $semPreco, 'nome' => $nome, 'dias' => $diasTxt, 'grp' => 0.0, 'extra' => $extra, 'acr' => $man > 0 ? 0.0 : self::acrescimoPosicao($posTxt)];
             $rows = [];
             foreach ($months as $M) {
                 $g = $l['gm'][$M['key']] ?? [];
@@ -157,7 +203,7 @@ final class CalculadoraPi
                 $total = self::bon($cob) ? 0.0 : $bruto * (1 - $desc / 100);
                 $imp = ($isTV && $p && !empty($p['i'][$tab])) ? $p['i'][$tab] * $n : 0;
                 $grp = ($isTV && $p && !empty($p['g'][$tab])) ? $p['g'][$tab] * $n : 0.0;
-                $r = ['li' => $li, 'l' => $l, 'M' => $M, 'nome' => $nome, 'dias' => $diasTxt, 'air' => $air, 'idx' => $idx, 'unit' => $unit, 'n' => $n, 'g' => $g,
+                $r = ['li' => $li, 'l' => $l, 'M' => $M, 'nome' => $nome, 'extra' => $extra, 'dias' => $diasTxt, 'air' => $air, 'idx' => $idx, 'unit' => $unit, 'n' => $n, 'g' => $g,
                     'bruto' => $bruto, 'total' => $total, 'imp' => $imp, 'grp' => $grp, 'bonif' => self::bon($cob) ? $bruto : 0.0, 'out' => $out, 'noAir' => $noAir,
                     'semPreco' => $semPreco, 'cob' => $cob, 'desc' => $desc, 'programa_id' => $p ? (int) $p['id'] : null, 'sigla' => Catalogo::sigla($l['s'] ?? '')];
                 if ($n > 0) {
@@ -175,7 +221,7 @@ final class CalculadoraPi
                 $agg['grp'] += $grp;
             }
             if (!$rows && ($temSigla || $dur)) {
-                $rows[] = ['li' => $li, 'l' => $l, 'M' => $months[0] ?? null, 'nome' => $nome, 'dias' => $diasTxt, 'air' => $air, 'idx' => $idx, 'unit' => $unit, 'n' => 0, 'g' => [],
+                $rows[] = ['li' => $li, 'l' => $l, 'M' => $months[0] ?? null, 'nome' => $nome, 'extra' => $extra, 'dias' => $diasTxt, 'air' => $air, 'idx' => $idx, 'unit' => $unit, 'n' => 0, 'g' => [],
                     'bruto' => 0.0, 'total' => 0.0, 'imp' => 0, 'grp' => 0.0, 'bonif' => 0.0, 'out' => [], 'noAir' => [], 'semPreco' => $semPreco, 'cob' => $cob, 'desc' => $desc,
                     'programa_id' => $p ? (int) $p['id'] : null, 'sigla' => Catalogo::sigla($l['s'] ?? '')];
             }
@@ -213,7 +259,7 @@ final class CalculadoraPi
                 'mk' => $mk, 'dias' => $p ? trim(($p['dias_exibicao'] ?? '') . ' ' . ($p['faixa_horaria'] ?? '')) : '', 'esq' => $esq, 'outras' => $outras, 'n' => $n, 'cot' => $cot,
                 'valor' => $valor, 'total' => $total, 'bonif' => (self::bon($cob) && $valor) ? $valor : 0.0, 'semPreco' => $p && $valor === null,
                 'cob' => $cob, 'desc' => $desc, 'programa_id' => $p ? (int) $p['id'] : null, 'sigla' => Catalogo::sigla($l['s']),
-                'vin' => $isTV && $vin ? $vin : null, 'vins' => array_map(fn ($k) => (int) $k, array_keys($vins))];
+                'extra' => self::valores($l['fmt'] ?? ''), 'vin' => $isTV && $vin ? $vin : null, 'vins' => array_map(fn ($k) => (int) $k, array_keys($vins))];
         }
 
         // ------------------------------------------------------------ digital (RN-14, RN-19, RN-27 a RN-30)
@@ -306,7 +352,7 @@ final class CalculadoraPi
                 'tab' => $tabv ?: 0.0, 'total' => $total, 'bonif' => $cob === 'Bonificado' ? ($tabv ?: 0.0) : 0.0, 'semPreco' => $d && $unit === null,
                 'cpmSemEnt' => $mod === 'CPM' && !($entL > 0), 'cob' => $cob, 'desc' => $desc, 'formato_id' => $d ? (int) $d['id'] : null, 'sigla' => Catalogo::sigla($l['s']),
                 'formato' => $d ? ['dispositivo' => $d['dispositivo'], 'local' => $d['local_pagina'], 'visibilidade' => $d['visibilidade_pct'], 'entrega' => $d['entrega_estimada'], 'modelo' => $d['modelo']] : null,
-                'segs' => self::segmentacao($l)];
+                'segs' => self::segmentacao($l), 'entdet' => self::entregaDeterminada($l, $d, $mod)];
         }
 
         // ------------------------------------------------------------ publicidade legal (RN-31, somente Imirante)
@@ -413,7 +459,9 @@ final class CalculadoraPi
         $T['cpm'] = $T['imp'] > 0 ? $T['insTotal'] / $T['imp'] * 1000 : 0.0;
         $parcs = array_values(array_filter($S['parc'], fn ($p) => self::txt($p['venc'] ?? '') !== '' || self::num($p['val'] ?? 0)));
         $T['parcSum'] = array_reduce($parcs, fn ($a, $p) => $a + self::num($p['val'] ?? 0), 0.0);
-        $splitTV = $isTV && $multi && !$poupContr;
+        // TV: uma PI por mês (RN-17) e, quando a campanha tem mídia avulsa e patrocínio, uma PI para cada um (RPs separadas no Siscom)
+        $partes = $isTV && !$poupContr ? self::partesTv($months, $lines, $pat) : [];
+        $splitTV = count($partes) > 1;
 
         // ------------------------------------------------------------ poupança de mídia (migration 006)
         $poupMensal = self::r2(self::num($f['poup_mensal'] ?? 0));
@@ -448,7 +496,7 @@ final class CalculadoraPi
         $ck('D14', 'Tipo de PI, emissão e PI de origem (renovação, alteração, cancelamento ou cancela/substitui)',
             ($blank('tipo') || $blank('emissao')) ? 'FALTA' : ((preg_match('/Renova|Altera|substitui|Cancelamento/u', $tipo) && $blank('origem')) ? 'FALTA' : 'OK'),
             'Renovação, alteração e cancela/substitui são PIs novas, com o nº da PI de origem.', 's1');
-        $ck('D15', 'Executivo, matrícula e gestor', ($blank('exec') || $blank('mat') || $blank('gestor')) ? 'FALTA' : 'OK', 'Complete o cadastro do executivo (matrícula e gestor) com o administrador.', 's2');
+        $ck('D15', 'Executivo, código do executivo e gestor', ($blank('exec') || $blank('mat') || $blank('gestor')) ? 'FALTA' : 'OK', 'Complete o cadastro do executivo (código do executivo e gestor) com o administrador.', 's2');
         $ck('D01', 'Cliente completo (razão social, CNPJ/CPF, endereço, cidade, UF, contato, telefone, e-mail)',
             array_filter(['cli_razao', 'cli_cnpj', 'cli_end', 'cli_cid', 'cli_uf', 'cli_contato', 'cli_tel', 'cli_email'], $blank) ? 'FALTA' : 'OK', 'Preencha os campos com * do cliente.', 's3');
         $dc = DocumentoValidator::verificar(self::txt($f['cli_cnpj'] ?? ''));
@@ -535,8 +583,8 @@ final class CalculadoraPi
             $fix = 'Registre a aprovação do gestor.';
         }
         $ck('D06', 'Desconto, bonificação ou preço manual aprovados pelo gestor', $st, $fix, 's6');
-        $ck('D07', $poupConsumo ? 'Pagamento: abatido da poupança de mídia' : ($splitTV ? 'Forma de pagamento (uma parcela por PI mensal)' : 'Pagamento: forma e parcelas fechando com o líquido'),
-            $poupConsumo ? 'OK' : ($blank('forma') ? 'FALTA' : ($splitTV ? 'OK' : (!$parcs ? 'FALTA' : ((abs($T['parcSum'] - self::r2($T['liq'])) < 0.01 && !array_filter($parcs, fn ($p) => self::txt($p['venc'] ?? '') === '')) ? 'OK' : 'ERRO')))),
+        $ck('D07', $poupConsumo ? 'Pagamento: abatido da poupança de mídia' : ($splitTV && $multi ? 'Forma de pagamento (uma parcela por PI mensal)' : 'Pagamento: forma e parcelas fechando com o líquido'),
+            $poupConsumo ? 'OK' : ($blank('forma') ? 'FALTA' : ($splitTV && $multi ? 'OK' : (!$parcs ? 'FALTA' : ((abs($T['parcSum'] - self::r2($T['liq'])) < 0.01 && !array_filter($parcs, fn ($p) => self::txt($p['venc'] ?? '') === '')) ? 'OK' : 'ERRO')))),
             'A soma das parcelas precisa ser igual ao valor líquido a faturar, e toda parcela precisa de vencimento.', 's6');
         $ent = array_values(array_filter($S['ent'], fn ($e) => self::txt($e['tipo'] ?? '') !== ''));
         $ck('D09', 'Entregas especiais com área e nº do briefing', array_filter($ent, fn ($e) => self::txt($e['area'] ?? '') === '' || self::txt($e['brief'] ?? '') === '') ? 'FALTA' : 'OK', 'Abra o briefing no Marketing e informe a área responsável (pode ser completado depois: anexe o briefing na ficha da PI).', 's6', true);
@@ -550,12 +598,37 @@ final class CalculadoraPi
             'esp' => \App\Services\PecaService::especificacao($p)], $cat->pecas(array_column([...$dig, ...$avi], 'formato_id')));
         return [
             'pecas' => $pecas,
-            'V' => $V ? self::resumoVeiculo($V) : null, 'isTV' => $isTV, 'tab' => $tab, 'ano' => $ano, 'months' => $months, 'multi' => $multi, 'splitTV' => $splitTV,
+            'V' => $V ? self::resumoVeiculo($V) : null, 'isTV' => $isTV, 'tab' => $tab, 'ano' => $ano, 'months' => $months, 'multi' => $multi, 'splitTV' => $splitTV, 'partes' => $partes,
             'ins' => $ins, 'lines' => $lines, 'pat' => $pat, 'dig' => $dig, 'avi' => $avi, 'prj' => $prj, 'mult' => $mult, 'projBlock' => $projBlock,
             'poup' => ['modo' => $poupContr ? 'contratacao' : ($poupConsumo ? 'consumo' : null), 'escolha' => $poupModo, 'ano' => $poupAno, 'mensal' => $poupMensal, 'meses' => $poupMeses,
                 'saldo' => $poupSaldo], 'poupBlock' => $poupBlock,
             'T' => $T, 'C' => $C, 'pend' => $pend, 'parcs' => $parcs, 'ent' => $ent, 'needGs' => $needGs, 'manuais' => $manuais, 'aprovacao' => $aprov,
         ];
+    }
+
+    /**
+     * PIs que a campanha de TV gera, na ordem: uma por mês e, se houver inserções avulsas E patrocínio, uma de cada por mês.
+     * A chave identifica o número da PI em f.nums: "2026-12" (única ou mídia avulsa) e "2026-12|P" (patrocínio separado).
+     * @param list<array<string,mixed>> $months @param list<array<string,mixed>> $lines @param list<array<string,mixed>> $pat
+     * @return list<array{key:string,mes:string,short:string,y:int,tipo:?string}>
+     */
+    private static function partesTv(array $months, array $lines, array $pat): array
+    {
+        $misto = $lines && $pat;
+        $semGrade = array_sum(array_column($lines, 'n')) === 0;
+        $out = [];
+        foreach ($months as $k => $M) {
+            $tipos = [null];
+            if ($misto) {
+                $temPat = (bool) array_filter($pat, fn ($x) => $x['mk'] === $M['key'] || ($k === 0 && $x['mk'] === ''));
+                $temIns = (bool) array_filter($lines, fn ($x) => ($x['per'][$M['key']] ?? 0) > 0) || ($k === 0 && $semGrade);
+                $tipos = array_merge($temIns || !$temPat ? ['ins'] : [], $temPat ? ['pat'] : []);
+            }
+            foreach ($tipos as $t) {
+                $out[] = ['key' => $M['key'] . ($t === 'pat' ? '|P' : ''), 'mes' => $M['key'], 'short' => $M['short'], 'y' => (int) $M['y'], 'tipo' => $t];
+            }
+        }
+        return $out;
     }
 
     /**

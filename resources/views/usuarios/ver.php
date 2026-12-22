@@ -24,7 +24,7 @@
 <div class="row g-3">
     <div class="col-lg-5">
         <div class="card mb-3"><div class="card-header"><i class="bi bi-person-vcard"></i> Cadastro</div><div class="card-body"><dl class="dl-grid mb-0" style="grid-template-columns:1fr 1fr">
-            <div><dt>Matrícula</dt><dd><?= e($u['matricula'] ?: '—') ?></dd></div>
+            <div><dt>Código do executivo</dt><dd><?= e($u['matricula'] ?: '—') ?></dd></div>
             <div><dt>Gestor</dt><dd><?= e($u['gestor'] ?: '—') ?></dd></div>
             <div><dt>E-mail</dt><dd><?= e($u['email'] ?: '—') ?></dd></div>
             <div><dt>Telefone</dt><dd><?= e($u['telefone'] ?: '—') ?></dd></div>

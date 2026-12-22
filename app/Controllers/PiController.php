@@ -208,14 +208,14 @@ final class PiController extends Controller
         $V = $R['V'];
         return [
             'V' => $V ? ['id' => (int) $V['id'], 'nome' => $V['nome'], 'tipo' => $V['tipo']] : null,
-            'isTV' => $R['isTV'], 'tab' => $R['tab'], 'ano' => $R['ano'], 'multi' => $R['multi'], 'splitTV' => $R['splitTV'], 'projBlock' => $R['projBlock'],
+            'isTV' => $R['isTV'], 'tab' => $R['tab'], 'ano' => $R['ano'], 'multi' => $R['multi'], 'splitTV' => $R['splitTV'], 'partes' => $R['partes'] ?? [], 'projBlock' => $R['projBlock'],
             'months' => array_map(fn ($M) => ['key' => $M['key'], 'label' => $M['label'], 'short' => $M['short'], 'days' => $M['days'], 'y' => $M['y'], 'm' => $M['m']], $R['months']),
             'lines' => array_map(fn ($x) => ['li' => $x['li'], 'n' => $x['n'], 'unit' => $x['unit'], 'idx' => $x['idx'], 'nome' => $x['nome'], 'dias' => $x['dias'], 'total' => $x['total'],
-                'semPreco' => $x['semPreco'], 'out' => $x['out'], 'noAir' => $x['noAir'], 'per' => $x['per'], 'air' => $x['p']['dias'] ?? null], $R['lines']),
+                'semPreco' => $x['semPreco'], 'out' => $x['out'], 'noAir' => $x['noAir'], 'per' => $x['per'], 'extra' => $x['extra'] ?? [], 'acr' => $x['acr'] ?? 0, 'air' => $x['p']['dias'] ?? null], $R['lines']),
             'pat' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'mes' => $x['mes'], 'dias' => $x['dias'], 'esq' => $x['esq'], 'n' => $x['n'], 'cot' => $x['cot'], 'valor' => $x['valor'], 'vin' => $x['vin'], 'vins' => $x['vins'],
                 'total' => $x['total'], 'semPreco' => $x['semPreco']], $R['pat']),
             'dig' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'mod' => $x['mod'], 'unit' => $x['unit'], 'qtd' => $x['qtd'], 'ent' => $x['ent'], 'dias' => $x['dias'], 'meses' => $x['meses'],
-                'mdet' => $x['mdet'], 'tab' => $x['tab'], 'total' => $x['total'], 'semPreco' => $x['semPreco'], 'cpmSemEnt' => $x['cpmSemEnt'], 'formato' => $x['formato'], 'estoque' => $x['estoque'] ?? null], $R['dig']),
+                'mdet' => $x['mdet'], 'tab' => $x['tab'], 'total' => $x['total'], 'semPreco' => $x['semPreco'], 'cpmSemEnt' => $x['cpmSemEnt'], 'formato' => $x['formato'], 'entdet' => $x['entdet'] ?? null, 'estoque' => $x['estoque'] ?? null], $R['dig']),
             'avi' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'unit' => $x['unit'], 'cmcol' => $x['cmcol'], 'pub' => $x['pub'], 'tab' => $x['tab'], 'total' => $x['total'], 'semPreco' => $x['semPreco']], $R['avi']),
             'prj' => array_map(fn ($x) => ['li' => $x['li'], 'nome' => $x['nome'], 'cota' => $x['cota'], 'q' => $x['q'], 'unit' => $x['unit'], 'tab' => $x['tab'], 'total' => $x['total'], 'disp' => $x['disp'],
                 'venc' => $x['venc'], 'excede' => $x['excede'], 'outroVeic' => $x['outroVeic'], 'semCota' => $x['semCota'], 'ate' => $x['ate']], $R['prj']),
