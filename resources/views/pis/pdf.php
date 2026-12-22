@@ -13,6 +13,7 @@ $m = fn ($v) => number_format((float) $v, 2, ',', '.');
 $pct = fn ($v) => (float) $v ? number_format((float) $v, 1, ',', '') . '%' : '';
 $s = fn (float $pt) => round($pt * $z, 2) . 'pt';
 $v = fn ($x) => ($x = trim((string) ($x ?? ''))) !== '' ? e($x) : '<span class="vz">—</span>';
+$tituloLongo = mb_strlen((string) ($E['titulo'] ?? '')) > 22; // ex.: G1 MARANHÃO · PATROCÍNIO E DIGITAL: encolhe para o número da PI não sair da página
 $NAVY = '#1F3A5F';
 $ACC = '#2E6DB4';
 ?><!doctype html>
@@ -30,9 +31,9 @@ td, th { vertical-align: top; padding: 0; }
 .hd td { vertical-align: middle; }
 .hd .logo img { width: <?= $s(118) ?>; }
 .hd .tit { padding-left: <?= $s(12) ?>; border-left: <?= $s(2) ?> solid <?= $ACC ?>; }
-.hd .tit h1 { white-space: nowrap; font-size: <?= $s(12.6) ?>; color: <?= $NAVY ?>; margin: 0; letter-spacing: <?= $s(0.4) ?>; }
+.hd .tit h1 { white-space: nowrap; font-size: <?= $s($tituloLongo ? 10.4 : 12.6) ?>; color: <?= $NAVY ?>; margin: 0; letter-spacing: <?= $s(0.4) ?>; }
 .hd .tit .emi { font-size: <?= $s(7.4) ?>; color: #6B7684; margin-top: <?= $s(2) ?>; }
-.veic { display: inline-block; background: #E8F0FA; color: <?= $NAVY ?>; font-weight: bold; font-size: <?= $s(10) ?>; padding: <?= $s(3) ?> <?= $s(8) ?>; border-radius: <?= $s(10) ?>; }
+.veic { display: inline-block; background: #E8F0FA; color: <?= $NAVY ?>; font-weight: bold; font-size: <?= $s($tituloLongo ? 8 : 10) ?>; padding: <?= $s(3) ?> <?= $s(8) ?>; border-radius: <?= $s(10) ?>; }
 .num { background: <?= $NAVY ?>; color: #fff; border-radius: <?= $s(5) ?>; padding: <?= $s(4) ?> <?= $s(10) ?>; text-align: right; }
 .num .l { font-size: <?= $s(6.8) ?>; color: #BFD0E6; letter-spacing: <?= $s(0.6) ?>; }
 .num .n { white-space: nowrap; font-size: <?= $s(16.5) ?>; font-weight: bold; }
