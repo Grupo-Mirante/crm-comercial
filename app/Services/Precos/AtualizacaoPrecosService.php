@@ -13,6 +13,7 @@ use App\Core\ValidationException;
 use App\Services\Auditoria;
 use App\Services\Auth;
 use App\Services\Calculo\Catalogo;
+use App\Services\Calculo\DiasExibicao;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -92,7 +93,7 @@ final class AtualizacaoPrecosService
         if ($copiadoDe !== null) {
             array_unshift($lido['avisos'], "As tabelas de {$ano} de {$v['nome']} foram criadas a partir das de {$copiadoDe} (praças, preços e audiência). Os outros veículos não mudam.");
         }
-        if (!$lido['itens']) {
+        if (!$lido['itens'] && !$lido['novos']) {
             $exemplos = array_slice(array_map(fn ($n) => "linha {$n['linha']}: {$n['texto']} ({$n['motivo']})", $lido['nao_encontrados']), 0, 5);
             throw new BusinessException('Nenhum preço da planilha foi reconhecido para ' . $v['nome'] . '. '
                 . ($lido['erro'] ?? '') . ($exemplos ? ' Exemplos: ' . implode('; ', $exemplos) . '.' : ''));
@@ -101,12 +102,15 @@ final class AtualizacaoPrecosService
         // valor anterior = o que vale na véspera da nova vigência
         $vespera = date('Y-m-d', strtotime($desde . ' -1 day'));
         $anteriores = self::valoresNaData(array_column($tabelas, 'id'), $vespera);
+        // igual = já é o preço que vale na data da vigência (ex.: a mesma planilha enviada de novo depois de aplicada)
+        $naVigencia = self::valoresNaData(array_column($tabelas, 'id'), $desde);
         $itens = [];
         $iguais = 0;
         $novos = 0;
         foreach ($lido['itens'] as $i) {
             $ant = $anteriores[PrecosVigencia::chaveDe($i)] ?? null;
-            if ($ant !== null && abs($ant - $i['valor']) < 0.005) {
+            $vig = $naVigencia[PrecosVigencia::chaveDe($i)] ?? null;
+            if ($vig !== null && abs($vig - $i['valor']) < 0.005) {
                 $iguais++;
                 continue;
             }
@@ -128,13 +132,20 @@ final class AtualizacaoPrecosService
         }
         @chmod($dest, 0640);
 
-        $id = Database::transaction(function () use ($veiculoId, $ano, $desde, $observacao, $nome, $rel, $mime, $tamanho, $dest, $itens, $iguais, $novos, $lido) {
+        // programas novos ficam junto das linhas não reconhecidas, marcados com "criar": são cadastrados ao aplicar
+        $precosNovos = 0;
+        $naoEncJson = $lido['nao_encontrados'];
+        foreach ($lido['novos'] as $pn) {
+            $precosNovos += count($pn['precos']);
+            $naoEncJson[] = ['linha' => $pn['linha'], 'aba' => '', 'texto' => $pn['sigla'] . ' — ' . $pn['nome'], 'motivo' => 'programa novo: será cadastrado ao aplicar', 'criar' => $pn];
+        }
+        $id = Database::transaction(function () use ($veiculoId, $ano, $desde, $observacao, $nome, $rel, $mime, $tamanho, $dest, $itens, $iguais, $novos, $lido, $precosNovos, $naoEncJson) {
             $id = Database::insert('precos_atualizacoes', [
                 'veiculo_id' => $veiculoId, 'ano_tabela' => $ano, 'vigente_desde' => $desde, 'situacao' => 'rascunho',
                 'arquivo_nome' => $nome, 'arquivo_caminho' => $rel, 'arquivo_mime' => $mime, 'arquivo_tamanho' => $tamanho, 'arquivo_sha256' => hash_file('sha256', $dest),
                 'observacao' => mb_substr(trim($observacao), 0, 500) ?: null,
-                'qtd_alterados' => count($itens) - $novos, 'qtd_novos' => $novos, 'qtd_iguais' => $iguais, 'qtd_nao_encontrados' => count($lido['nao_encontrados']),
-                'nao_encontrados' => $lido['nao_encontrados'] ? json_encode($lido['nao_encontrados'], JSON_UNESCAPED_UNICODE) : null,
+                'qtd_alterados' => count($itens) - $novos, 'qtd_novos' => $novos + $precosNovos, 'qtd_iguais' => $iguais, 'qtd_nao_encontrados' => count($lido['nao_encontrados']),
+                'nao_encontrados' => $naoEncJson ? json_encode($naoEncJson, JSON_UNESCAPED_UNICODE) : null,
                 'avisos' => $lido['avisos'] ? json_encode($lido['avisos'], JSON_UNESCAPED_UNICODE) : null,
                 'enviado_por' => (int) Auth::id(),
             ]);
@@ -172,6 +183,7 @@ final class AtualizacaoPrecosService
                     (string) $i['tipo'], $i['duracao_seg'] !== null ? (int) $i['duracao_seg'] : null, (string) $a['vigente_desde'], (float) $i['valor_novo'], $ant, (int) $a['id'], Auth::id());
                 $n++;
             }
+            $n += self::criarProgramasNovos($a);
             Database::query("UPDATE precos_atualizacoes SET situacao = 'aplicada', aplicado_por = ?, aplicado_em = NOW() WHERE id = ? AND situacao = 'rascunho'", [Auth::id(), (int) $a['id']]);
             PrecosVigencia::sincronizar((int) $a['veiculo_id']);
             return $n;
@@ -179,6 +191,61 @@ final class AtualizacaoPrecosService
         Auditoria::registrar('precos_planilha_aplicada', 'precos_atualizacao', $id,
             "Tabela de preços de {$a['veiculo']} atualizada pela planilha {$a['arquivo_nome']}: {$n} preços, vigentes desde " . data_br($a['vigente_desde']));
         return $n;
+    }
+
+    /** @param array<string,mixed> $a atualização @return list<array<string,mixed>> programas que a planilha trouxe e o CRM não tem */
+    public static function programasNovos(array $a): array
+    {
+        return array_values(array_map(fn ($e) => $e['criar'], array_filter(json_decode((string) ($a['nao_encontrados'] ?? ''), true) ?: [], fn ($e) => !empty($e['criar']))));
+    }
+
+    /**
+     * Cadastra os programas que a planilha trouxe e o CRM não tinha (com dias, horário e índice do 15" quando a planilha
+     * traz) e grava os preços deles a partir da vigência. Se o programa já tiver sido cadastrado depois do envio, só grava os preços.
+     * @param array<string,mixed> $a atualização
+     * @return int preços gravados
+     */
+    private static function criarProgramasNovos(array $a): int
+    {
+        $n = 0;
+        foreach (self::programasNovos($a) as $pn) {
+            $pid = (int) Database::value('SELECT id FROM programas WHERE veiculo_id = ? AND sigla = ?', [(int) $a['veiculo_id'], $pn['sigla']]);
+            if (!$pid) {
+                $mascara = DiasExibicao::mascara($pn['dias']);
+                $d = ['veiculo_id' => (int) $a['veiculo_id'], 'sigla' => $pn['sigla'], 'nome' => $pn['nome'],
+                    'dias_exibicao' => $pn['dias'] !== null ? mb_substr(self::diasTexto($pn['dias']) ?? $pn['dias'], 0, 40) : null, 'dias_mascara' => $mascara,
+                    'faixa_horaria' => $pn['faixa'], 'indice_15s' => $a['veiculo_tipo'] === 'TV' ? $pn['indice_15s'] : null, 'ativo' => 1];
+                $pid = Database::insert('programas', $d);
+                Auditoria::registrar('programa_criado', 'programa', $pid, "Programa {$pn['sigla']} — {$pn['nome']} cadastrado pela planilha {$a['arquivo_nome']}", null, $d);
+            }
+            foreach ($pn['precos'] as $p) {
+                $dur = $p['duracao_seg'] !== null ? (int) $p['duracao_seg'] : null;
+                $ant = PrecosVigencia::valorEm((int) $p['tabela_preco_id'], $pid, null, (string) $p['tipo'], $dur, date('Y-m-d', strtotime($a['vigente_desde'] . ' -1 day')));
+                Database::insert('precos_atualizacao_itens', ['atualizacao_id' => (int) $a['id'], 'linha' => (int) $p['linha'], 'tabela_preco_id' => (int) $p['tabela_preco_id'],
+                    'programa_id' => $pid, 'formato_id' => null, 'tipo' => $p['tipo'], 'duracao_seg' => $dur, 'valor_anterior' => $ant, 'valor_novo' => $p['valor']]);
+                PrecosVigencia::gravar((int) $p['tabela_preco_id'], $pid, null, (string) $p['tipo'], $dur, (string) $a['vigente_desde'], (float) $p['valor'], $ant, (int) $a['id'], Auth::id());
+                $n++;
+            }
+        }
+        return $n;
+    }
+
+    /** "Seg/Ter/Qua/Qui/Sex" (Globo) → "SEG/SEX", como no cadastro; null se não der para entender. */
+    public static function diasTexto(?string $dias): ?string
+    {
+        if ($dias === null || trim($dias) === '') {
+            return null;
+        }
+        $mascara = DiasExibicao::mascara($dias);
+        if ($mascara === null) {
+            return null;
+        }
+        $nomes = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+        $txt = match ($mascara) {
+            62 => 'SEG/SEX', 126 => 'SEG/SÁB', 127 => 'DIÁRIO', 65 => 'SÁB/DOM',
+            default => implode('/', array_values(array_filter($nomes, fn ($k) => ($mascara >> $k) & 1, ARRAY_FILTER_USE_KEY))),
+        };
+        return DiasExibicao::mascara($txt) === $mascara ? $txt : null;
     }
 
     public static function descartar(int $id): void
@@ -241,7 +308,7 @@ final class AtualizacaoPrecosService
         $tipo = (string) $veiculo['tipo'];
         $mesVigencia = $vigenteDesde ? substr($vigenteDesde, 0, 7) : null;
         $itensDoVeiculo = self::itensDoVeiculo((int) $veiculo['id'], $tipo);
-        $out = ['itens' => [], 'nao_encontrados' => [], 'avisos' => []];
+        $out = ['itens' => [], 'nao_encontrados' => [], 'avisos' => [], 'novos' => []];
         $naoEnc = [];
         $porChave = [];     // chave → item (sem mês de exibição: vale a última linha)
         $porMes = [];       // chave → [mês → item] (com mês de exibição)
@@ -249,6 +316,7 @@ final class AtualizacaoPrecosService
         $celulas = 0;
         $comCabecalho = 0;
         $cacheItem = [];
+        $novos = [];        // sigla → programa a cadastrar
         foreach (self::abas($path, $ext) as $titulo => $linhas) {
             $cab = null;
             foreach ($linhas as $n => $l) {
@@ -292,9 +360,34 @@ final class AtualizacaoPrecosService
                 $ck = $sigla . "\x1f" . $nome;
                 $item = array_key_exists($ck, $cacheItem) ? $cacheItem[$ck] : ($cacheItem[$ck] = self::resolverItem($sigla, $nome, $itensDoVeiculo));
                 if ($item === null) {
-                    $texto = trim($sigla . ($sigla !== '' && $nome !== '' ? ' — ' : '') . $nome);
-                    $naoEnc[$texto] ??= ['linha' => $num, 'aba' => $titulo, 'texto' => $texto, 'motivo' => $tipo === 'Digital' ? 'formato não cadastrado' : 'programa não cadastrado'];
-                    continue;
+                    $siglaNova = mb_strtoupper(Catalogo::sigla(str_replace(' - ', ' — ', $sigla !== '' ? $sigla : '')));
+                    if ($tipo !== 'Digital' && $nome !== '' && preg_match('/^[A-Z0-9]{2,12}$/', $siglaNova)) {
+                        // programa que o CRM ainda não tem: entra na conferência e é cadastrado ao aplicar, com os preços da planilha
+                        $novos[$siglaNova] ??= ['sigla' => $siglaNova, 'nome' => mb_substr($nome, 0, 120), 'linha' => $num,
+                            'dias' => null, 'faixa' => null, 'indice_15s' => null];
+                        $nv = &$novos[$siglaNova];
+                        if ($nv['dias'] === null && $cab['dias'] !== null && trim((string) ($l[$cab['dias']] ?? '')) !== '') {
+                            $nv['dias'] = trim((string) $l[$cab['dias']]);
+                        }
+                        if ($nv['faixa'] === null && $cab['hora_ini'] !== null) {
+                            $ini = self::hora($l[$cab['hora_ini']] ?? null);
+                            $fim = $cab['hora_fim'] !== null ? self::hora($l[$cab['hora_fim']] ?? null) : null;
+                            $nv['faixa'] = $ini !== null ? ($fim !== null ? "{$ini} às {$fim}" : $ini) : null;
+                        }
+                        if ($nv['indice_15s'] === null && $cab['valor15'] !== null && $tipo === 'TV') {
+                            $v15 = self::valorCelula($l[$cab['valor15']] ?? null);
+                            $v30 = $valores[0][1];
+                            if ($v15 > 0 && $v30 > 0 && $v15 / $v30 > 0 && $v15 / $v30 <= 4) {
+                                $nv['indice_15s'] = round($v15 / $v30, 4);
+                            }
+                        }
+                        unset($nv);
+                        $item = ['id' => null, 'sigla' => $siglaNova, 'nome' => $nome, 'novo' => true];
+                    } else {
+                        $texto = trim($sigla . ($sigla !== '' && $nome !== '' ? ' — ' : '') . $nome);
+                        $naoEnc[$texto] ??= ['linha' => $num, 'aba' => $titulo, 'texto' => $texto, 'motivo' => $tipo === 'Digital' ? 'formato não cadastrado' : 'programa não cadastrado (sem sigla válida para cadastrar)'];
+                        continue;
+                    }
                 }
                 $tipoTxt = $cab['tipo'] !== null ? normaliza((string) ($l[$cab['tipo']] ?? '')) : '';
                 $dur = $cab['duracao'] !== null ? (int) preg_replace('/\D/', '', (string) ($l[$cab['duracao']] ?? '')) : 0;
@@ -320,7 +413,7 @@ final class AtualizacaoPrecosService
                     }
                     $i = ['linha' => $num, 'tabela_preco_id' => $tid, 'programa_id' => $tipo === 'Digital' ? null : $item['id'], 'formato_id' => $tipo === 'Digital' ? $item['id'] : null,
                         'tipo' => $tipoPreco, 'duracao_seg' => $duracao, 'valor' => round($valor, 2), 'sigla' => $item['sigla']];
-                    $k = PrecosVigencia::chaveDe($i);
+                    $k = (!empty($item['novo']) ? 'novo:' . $item['sigla'] . ':' : '') . PrecosVigencia::chaveDe($i);
                     if ($mes !== null) {
                         $porMes[$k][$mes] = $i;
                         continue;
@@ -356,20 +449,41 @@ final class AtualizacaoPrecosService
             $out['avisos'][] = numero(array_sum($outrasPracas)) . ' linha(s) de ' . count($lista) . ' praça(s) que ' . $veiculo['nome'] . ' não tem foram ignoradas ('
                 . implode(', ', array_slice($lista, 0, 12)) . (count($lista) > 12 ? ' e outras' : '') . '). Praças lidas: ' . implode(', ', $codigos) . '.';
         }
-        $out['itens'] = array_values(array_map(function ($i) {
+        $out['itens'] = [];
+        foreach ($porChave as $k => $i) {
+            if (str_starts_with((string) $k, 'novo:')) {
+                $novos[$i['sigla']]['precos'][] = ['linha' => $i['linha'], 'tabela_preco_id' => $i['tabela_preco_id'], 'codigo' => $codigos[(int) $i['tabela_preco_id']],
+                    'tipo' => $i['tipo'], 'duracao_seg' => $i['duracao_seg'], 'valor' => $i['valor']];
+                continue;
+            }
             unset($i['sigla']);
-            return $i;
-        }, $porChave));
+            $out['itens'][] = $i;
+        }
+        $out['novos'] = array_values(array_filter($novos, fn ($n) => !empty($n['precos'])));
         $out['nao_encontrados'] = array_values($naoEnc);
         if ($celulas === 0) {
             $out['erro'] = 'A planilha está vazia. Se ela veio do Power BI (como a lista de programas da Globo), abra no Excel, clique em Dados › Atualizar tudo, salve e envie de novo; ou use a planilha modelo do CRM.';
         } elseif ($comCabecalho === 0) {
             $out['erro'] = 'Não achei a linha de títulos. A planilha precisa de uma coluna com a sigla (ou mnemônico) ou o nome do '
                 . ($tipo === 'Digital' ? 'formato' : 'programa') . ' e de uma coluna por praça (' . implode(', ', $codigos) . ') ou das colunas Praça (ou abrangência) e Valor (ou preco_30s). Baixe a planilha modelo do veículo para ver o formato.';
-        } elseif (!$out['itens'] && $outrasPracas && !$naoEnc) {
+        } elseif (!$out['itens'] && !$out['novos'] && $outrasPracas && !$naoEnc) {
             $out['erro'] = 'Nenhuma linha é das praças de ' . $veiculo['nome'] . ' (' . implode(', ', $codigos) . ').';
         }
         return $out;
+    }
+
+    /** 0,5417 (hora do Excel), "13:00:00", "13h00" → "13:00". */
+    private static function hora(mixed $v): ?string
+    {
+        if (is_int($v) || is_float($v) || (is_string($v) && is_numeric($v))) {
+            $f = (float) $v - floor((float) $v);
+            $min = (int) round($f * 1440) % 1440;
+            return sprintf('%02d:%02d', intdiv($min, 60), $min % 60);
+        }
+        if ($v instanceof \DateTimeInterface) {
+            return $v->format('H:i');
+        }
+        return preg_match('/^(\d{1,2})[:h](\d{2})/i', trim((string) $v), $m) ? sprintf('%02d:%s', (int) $m[1], $m[2]) : null;
     }
 
     /** "2027-01-01", 46388 (data do Excel), "01/01/2027" → "2027-01". */
@@ -454,7 +568,8 @@ final class AtualizacaoPrecosService
     private static function cabecalho(array $linhas, array $tabelas, string $tipoVeiculo): ?array
     {
         foreach ($linhas as $n => $l) {
-            $c = ['linha' => $n, 'sigla' => null, 'nome' => null, 'tabela' => null, 'tipo' => null, 'duracao' => null, 'valor' => null, 'exibicao' => null, 'wide' => [], 'tabela_fixa' => null];
+            $c = ['linha' => $n, 'sigla' => null, 'nome' => null, 'tabela' => null, 'tipo' => null, 'duracao' => null, 'valor' => null, 'exibicao' => null, 'wide' => [], 'tabela_fixa' => null,
+                'dias' => null, 'hora_ini' => null, 'hora_fim' => null, 'valor15' => null];
             $valor30 = null;
             foreach ($l as $col => $h) {
                 $t = normaliza(str_replace(['_', '”', '“', "''", '.', ':'], [' ', '"', '"', '"', '', ''], (string) ($h ?? '')));
@@ -473,11 +588,22 @@ final class AtualizacaoPrecosService
                     $c['tipo'] = $col;
                 } elseif ($c['duracao'] === null && (str_starts_with($t, 'duracao') || str_contains($t, 'segundos') || in_array($t, ['tempo', 'dur', 'seg'], true))) {
                     $c['duracao'] = $col;
+                } elseif ($c['dias'] === null && str_starts_with($t, 'dias')) {
+                    $c['dias'] = $col; // dias de exibição (para cadastrar programa novo)
+                } elseif (str_starts_with($t, 'horario') || str_starts_with($t, 'hora inicial') || str_starts_with($t, 'hora final') || $t === 'inicio' || $t === 'fim') {
+                    if (str_contains($t, 'final') || $t === 'fim') {
+                        $c['hora_fim'] ??= $col;
+                    } else {
+                        $c['hora_ini'] ??= $col;
+                    }
                 } elseif ($c['exibicao'] === null && (str_contains($t, 'exibicao') || str_contains($t, 'veiculacao')) && (str_contains($t, 'data') || str_contains($t, 'mes'))) {
                     $c['exibicao'] = $col;
                 } elseif ($ehPreco && preg_match('/(^|\D)30\s*("|s\b|seg|$)/', $t)) {
                     $valor30 ??= $col; // preço do 30" (a Globo manda preco_6s … preco_60s)
                 } elseif ($ehPreco && preg_match('/(^|\D)\d{1,3}\s*("|s\b|seg)/', $t)) {
+                    if (preg_match('/(^|\D)15\s*("|s\b|seg)/', $t)) {
+                        $c['valor15'] ??= $col; // só para o índice do 15" de programa novo
+                    }
                     continue; // preço de outra duração: sai pelo índice de duração do CRM
                 } elseif ($c['valor'] === null && ($ehPreco || preg_match('/^30\s*("|s\b|seg)/', $t))) {
                     $c['valor'] = $col;

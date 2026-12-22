@@ -66,7 +66,7 @@ final class AtualizacaoPrecosTest extends TestCase
             [],
             ['Sigla', 'Programa', 'MA1 - São Luís', 'IMP', 'Cocais'],
             ['HORA', 'Hora Um', 300, 130, '155'],
-            ['XXXX', 'Programa que não existe', 10, 10, 10],
+            ['', 'Programa sem sigla', 10, 10, 10],
         ]);
         $id = AtualizacaoPrecosService::enviar($this->veiculo('TV'), '20/12/2026', 'Lista Globo', $arq);
         $a = AtualizacaoPrecosService::obter($id);
@@ -128,20 +128,27 @@ final class AtualizacaoPrecosTest extends TestCase
     public function testListaNacionalDaGloboComMesDeExibicaoEAnoNovo(): void
     {
         $this->como('teste.admin');
-        $cab = ['canal', 'mnemonico', 'nome_programa', 'data_compra', 'data_exibicao', 'abrangencia', 'preco_6s', 'preco_15s', 'preco_30s', 'preco_60s'];
+        $cab = ['canal', 'mnemonico', 'nome_programa', 'horario_inicial', 'horario_final', 'dias_exibicao', 'data_compra', 'data_exibicao', 'abrangencia', 'preco_6s', 'preco_15s', 'preco_30s', 'preco_60s'];
         $linhas = [$cab];
         foreach (['2027-01-01' => 282, '2027-02-01' => 290] as $exib => $p) {
-            $linhas[] = [1, 'HORA', 'Hora Um', '2027-01-01', $exib, 'MA1', 0, $p / 2, $p, $p * 2];
-            $linhas[] = [1, 'HORA', 'Hora Um', '2027-01-01', $exib, 'POR', 0, 500, 981, 1962];
-            $linhas[] = [1, 'BIGB', 'Big Brother Brasil', '2027-01-01', $exib, 'MA1', 0, 2500, 5007, 10014];
+            $linhas[] = [1, 'HORA', 'Hora Um', 0.2083333, null, 'Seg/Ter/Qua/Qui/Sex', '2027-01-01', $exib, 'MA1', 0, $p / 2, $p, $p * 2];
+            $linhas[] = [1, 'HORA', 'Hora Um', 0.2083333, null, 'Seg/Ter/Qua/Qui/Sex', '2027-01-01', $exib, 'POR', 0, 500, 981, 1962];
+            $linhas[] = [1, 'BIGB', 'Big Brother Brasil', 0.9340278, null, 'Seg/Ter/Qua/Qui/Sex/Sáb/Dom', '2027-01-01', $exib, 'MA1', 0, 3755.25, $exib === '2027-01-01' ? 5007 : 5107, 10014];
+            $linhas[] = [1, 'BIGB', 'Big Brother Brasil', 0.9340278, null, 'Seg/Ter/Qua/Qui/Sex/Sáb/Dom', '2027-01-01', $exib, 'IMP', 0, 900, 1200, 2400];
+            $linhas[] = [1, 'XYZ', '', null, null, null, '2027-01-01', $exib, 'MA1', 0, 1, 2, 4];
         }
         $id = AtualizacaoPrecosService::enviar($this->veiculo('TV'), '01/01/2027', 'Globo jan/2027', $this->planilha($linhas));
         $a = AtualizacaoPrecosService::obter($id);
         $itens = AtualizacaoPrecosService::itens($id);
-        self::assertCount(1, $itens, 'só HORA MA1: POR é praça de outra afiliada e BIGB não está cadastrado');
+        self::assertCount(1, $itens, 'só HORA MA1: POR é praça de outra afiliada e BIGB entra como programa novo');
         self::assertEquals(282.0, (float) $itens[0]['valor_novo'], 'preço do 30" do mês da vigência (janeiro), não o de fevereiro');
         self::assertEquals(292.0, (float) $itens[0]['valor_anterior'], 'antes valia a tabela de dezembro/2026, copiada para 2027');
-        self::assertSame('BIGB — Big Brother Brasil', json_decode((string) $a['nao_encontrados'], true)[0]['texto']);
+        $novos = AtualizacaoPrecosService::programasNovos($a);
+        self::assertCount(1, $novos);
+        self::assertSame(['BIGB', 'Big Brother Brasil', 'Seg/Ter/Qua/Qui/Sex/Sáb/Dom', '22:25', 0.75], [$novos[0]['sigla'], $novos[0]['nome'], $novos[0]['dias'], $novos[0]['faixa'], $novos[0]['indice_15s']]);
+        self::assertEqualsCanonicalizing(['MA1' => 5007, 'IMP' => 1200], array_column($novos[0]['precos'], 'valor', 'codigo'), 'preço de janeiro, mês da vigência');
+        self::assertSame(1, (int) $a['qtd_nao_encontrados'], 'XYZ sem nome não vira programa');
+        self::assertFalse((bool) Database::value("SELECT id FROM programas WHERE sigla = 'BIGB'"), 'só cadastra ao aplicar');
         $avisos = implode(' ', json_decode((string) $a['avisos'], true));
         self::assertStringContainsString('criadas a partir das de 2026', $avisos);
         self::assertStringContainsString('mês de exibição', $avisos);
@@ -156,6 +163,19 @@ final class AtualizacaoPrecosTest extends TestCase
         };
         self::assertSame(292.0, $unit('2026-12-31'), 'comprado até 31/12: preço atual, mesmo veiculando em janeiro');
         self::assertSame(282.0, $unit('2027-01-01'), 'comprado a partir de 01/01/2027: tabela nova');
+        $bbb = Database::first("SELECT * FROM programas WHERE veiculo_id = ? AND sigla = 'BIGB'", [$this->veiculo('TV')]);
+        self::assertSame(['Big Brother Brasil', 'DIÁRIO', 127, '22:25', '0.7500'], [$bbb['nome'], $bbb['dias_exibicao'], (int) $bbb['dias_mascara'], $bbb['faixa_horaria'], (string) $bbb['indice_15s']]);
+        $S = $this->estadoBase('TV', ['emissao' => '2027-01-02', 'ini' => '2027-01-04', 'fim' => '2027-01-31']);
+        $S['ins'] = [['s' => 'BIGB', 'dur' => 30, 'gm' => ['2027-01' => ['5' => 1]]], ['s' => 'BIGB', 'dur' => 15, 'gm' => ['2027-01' => ['6' => 1]]]];
+        $R = (new CalculadoraPi(new ContextoCalculo(new Catalogo())))->calcular($S);
+        self::assertSame([5007.0, 3755.25], [$R['ins'][0]['unit'], $R['ins'][1]['unit']], 'programa novo já vende, com o índice do 15" da planilha');
+        self::assertSame(3, (int) Database::value('SELECT COUNT(*) FROM precos_atualizacao_itens WHERE atualizacao_id = ?', [$id]), 'histórico guarda também os preços do programa novo');
+
+        // reenviar a mesma planilha depois de aplicada: nada muda e o programa não é duplicado
+        $id2 = AtualizacaoPrecosService::enviar($this->veiculo('TV'), '01/01/2027', '', $this->planilha($linhas));
+        $a2 = AtualizacaoPrecosService::obter($id2);
+        self::assertSame([0, 0], [(int) $a2['qtd_alterados'], (int) $a2['qtd_novos']]);
+        self::assertSame([], AtualizacaoPrecosService::programasNovos($a2));
     }
 
     public function testPlanilhaVaziaDoPowerBiExplicaOQueFazer(): void
