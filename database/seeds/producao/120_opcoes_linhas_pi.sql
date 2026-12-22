@@ -12,7 +12,6 @@ INSERT IGNORE INTO listas_valores (lista, valor, ordem) VALUES
  ('Posição no intervalo (TV)', 'Primeiríssima com intervalo determinado (+20%)', 2),
  ('Posição no intervalo (TV)', 'Ultíssima', 3),
  ('Posição no intervalo (TV)', 'Near live', 4),
- ('Posição no intervalo (TV)', 'ORA', 5),
  ('Formato programado', 'Comercial', 1),
  ('Formato programado', 'Vinheta', 2),
  ('Formato programado', 'Abertura', 3),
