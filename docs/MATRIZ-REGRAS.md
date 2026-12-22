@@ -32,6 +32,8 @@ Legenda dos testes: `Calc` = `Integration/CalculadoraPrecosTest`, `Fluxo` = `Int
 |---|---|---|---|
 | 16 | Início e fim obrigatórios, fim ≥ início | `CalculadoraPi` (D02) | Calc::testConferenciaAutomaticaApontaPendenciasComCodigos |
 | 17 | TV que atravessa meses → 1 PI por mês, número próprio, grupo | `DivisaoMensalTv`, `pi_grupos`, `PiService` | Fluxo::testRn17TvDivididaGeraUmaPiPorMesComGrupo · Calc::testRn17Rn20Rn38TvDivididaPorMes |
+| — | TV com mídia avulsa (X) e patrocínio → uma PI para cada, com número e RP próprios | `CalculadoraPi::partesTv`, `DivisaoMensalTv`, `PiService::numerosPorParte` | Campos::testMidiaXEPatrocinioSaemEmPisSeparadas · Campos::testCampanhaQueGanhaMidiaAvulsaMantemONumeroDoPatrocinio |
+| — | Posição no intervalo (acréscimo da lista), formato programado, entrega determinada, carimbo do Financeiro, mês/ano e total por dia na PI | `CalculadoraPi`, `ExcelPiService`, `resources/views/pis/pdf.php` e `imprimir.php` | Campos::* |
 | 18 | Rádio: 1 PI com linha por mês; patrocínio indica o mês | `CalculadoraPi` | Calc::testRn18RadioUmaPiComLinhasPorMes |
 | 19 | G1/Imirante: 1 PI, linha por formato, período próprio | `CalculadoraPi` | Calc::testRn27… · Calc::testRn28Rn29Rn30… · Excel::testFluxoPelaApi… |
 | 20 | TV dividida: vencimento na data do mês ou último dia útil do mês seguinte | `ParcelamentoService`, `DivisaoMensalTv`, `Helpers\Calendario` | Cal::testRn20UltimoDiaUtilDoMesSeguinte · Calc::testRn17Rn20Rn38… |
@@ -126,7 +128,7 @@ Legenda dos testes: `Calc` = `Integration/CalculadoraPrecosTest`, `Fluxo` = `Int
 | 73 | Visibilidade: própria / equipe / todas | `Auth`, `PiService` (escopo em SQL) | Fluxo::testRn74… · Excel::testPermissoesDoGerador · Gestao::testAnexoProtegidoPorPermissao |
 | 74 | Quem aprova, devolve, finaliza, cancela; Conferência não gera PI | permissões iniciais, `PiWorkflow` | Fluxo::testRn74PermissoesDoFluxo · Excel::testPermissoesDoGerador |
 | 75 | Só admin cadastra; senha provisória exibida uma vez; senha mínima | `UsuarioService`, `AuthService::validarSenha/minimoPara` | Auth::testRn75SenhaProvisoriaEPrimeiroAcesso · Inst::testValidacoesDoAdministrador |
-| 76 | Nome, matrícula e gestor vêm do cadastro | `PiService::aplicarExecutivo` | Fluxo::testRn76… |
+| 76 | Nome, código do executivo e gestor vêm do cadastro | `PiService::aplicarExecutivo` | Fluxo::testRn76… |
 | 77 | Desativado não entra; não remove o único admin; bloqueio por erros; sessão ≤ 12 h | `AuthService`, `Session`, `UsuarioService` | Auth::testUsuarioDesativadoNaoEntra · Auth::testSenhaErradaEBloqueioTemporario · Auth::testRn77UnicoAdministradorNaoPodeSerDesativadoNemRebaixado |
 | 78 | Senhas cifradas (ajuste: Argon2id no servidor) | `AuthService::hash` | Auth::testLoginELogout · Inst::testInstalacaoCompletaDoZero… |
 | 79 | Agência única por CNPJ; cadastro ao gerar | `AgenciaService`, `UNIQUE(cnpj)` | Fluxo::testRn63ClienteEAgenciaEntramNoCadastro |

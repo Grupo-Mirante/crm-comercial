@@ -22,7 +22,7 @@ Marque cada item antes de liberar o CRM para a equipe. Os números entre parênt
 - [ ] Não existe nenhum usuário com login genérico (`admin`, `teste`) nem senha compartilhada
 
 ## C. Dados iniciais
-- [ ] Usuários cadastrados: diretor, gerentes, Conferência/OPEC, Financeiro e executivos (cada executivo com **gestor** e **matrícula**) (6)
+- [ ] Usuários cadastrados: diretor, gerentes, Conferência/OPEC, Financeiro e executivos (cada executivo com **gestor** e **código do executivo**) (6)
 - [ ] Cada pessoa recebeu a própria senha provisória **pessoalmente** e já criou a senha pessoal
 - [ ] **Empresas emissoras**: razão social, CNPJ e endereço conferidos (saem na PI) — *pendência do comercial*
 - [ ] **Feriados** estaduais e municipais de 2026/2027 cadastrados (afetam prazos e vencimentos)

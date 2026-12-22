@@ -90,6 +90,7 @@ final class GeradorExcelTest extends TestCase
             self::assertSame(0, $c['r']['pend'], $pf . ': ' . json_encode(array_filter($c['r']['C'], fn ($x) => $x['st'] !== 'OK'), JSON_UNESCAPED_UNICODE));
             $g = $this->j($this->req('POST', '/api/pis/gerar', ['estado' => $S, 'rascunho' => $rid]));
             self::assertTrue($g['ok'], $pf);
+            self::assertCount($pf === 'TV' ? 2 : 1, $g['pis'], 'TV com inserção avulsa e patrocínio gera uma PI para cada');
             $pi = $g['pis'][0];
             self::assertSame('Enviada', $pi['situacao']);
             self::assertStringStartsWith($pf . '-', $pi['numero']);
@@ -127,9 +128,13 @@ final class GeradorExcelTest extends TestCase
             self::assertSame(200, $imp->status());
             self::assertStringContainsString('size: A4 landscape', $imp->body());
             if ($pf === 'TV') {
-                self::assertStringContainsString('vinheta de 5&quot;', $imp->body(), 'patrocínio de TV mostra a vinheta');
-                self::assertSame(5, (int) Database::value("SELECT duracao_seg FROM pi_itens WHERE pi_id = ? AND bloco = 'patrocinio'", [$pi['id']]));
-                self::assertSame('14537.00', (string) Database::value("SELECT valor_tabela FROM pi_itens WHERE pi_id = ? AND bloco = 'patrocinio'", [$pi['id']]));
+                self::assertStringNotContainsString('COMPRA DE PATROCÍNIOS', $imp->body());
+                $idPat = $g['pis'][1]['id'];
+                $impPat = $this->req('GET', '/pis/' . $idPat . '/imprimir')->body();
+                self::assertStringNotContainsString('COMPRA DE INSERÇÕES', $impPat);
+                self::assertStringContainsString('vinheta de 5&quot;', $impPat, 'patrocínio de TV mostra a vinheta');
+                self::assertSame(5, (int) Database::value("SELECT duracao_seg FROM pi_itens WHERE pi_id = ? AND bloco = 'patrocinio'", [$idPat]));
+                self::assertSame('14537.00', (string) Database::value("SELECT valor_tabela FROM pi_itens WHERE pi_id = ? AND bloco = 'patrocinio'", [$idPat]));
             }
             $dl = $this->req('GET', '/pis/' . $pi['id'] . '/excel');
             self::assertSame(200, $dl->status());

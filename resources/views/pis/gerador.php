@@ -52,6 +52,7 @@ $modoTxt = ['nova' => '', 'edicao' => 'Alterando a PI ' . ($b['piNumero'] ?? '')
                         <div class="col-md-3"><?= $lab('emissao', 'Emissão', true) . $inp('emissao', 'date') ?></div>
                         <div class="col-md-3"><label class="form-label" for="numIn">Nº da PI</label><input class="form-control fw-bold" id="numIn" readonly placeholder="gerado ao gerar a PI"></div>
                         <div class="col-md-2"><?= $lab('rp', 'Nº do RP') . $inp('rp') ?></div>
+                        <div class="col-md-3" id="rpPatBox" hidden><?= $lab('rp_pat', 'Nº do RP do patrocínio') . $inp('rp_pat') ?></div>
                         <div class="col-md-4"><label class="form-label" for="emissora">Empresa emissora</label><input class="form-control" id="emissora" readonly></div>
                         <div class="col-md-8"><label class="form-label" for="f_poup"><i class="bi bi-piggy-bank"></i> Poupança de mídia</label>
                             <select class="form-select" data-f="poup" id="f_poup">
@@ -68,7 +69,7 @@ $modoTxt = ['nova' => '', 'edicao' => 'Alterando a PI ' . ($b['piNumero'] ?? '')
                 <div class="form-section-body"><div class="row g-3">
                     <div class="col-md-5"><label class="form-label" for="f_exec">Executivo de contas <span class="req">*</span></label>
                         <?php if ($b['executivos']): ?><select class="form-select" id="selExec" aria-label="Executivo da PI"></select><?php else: ?><input class="form-control" id="f_exec" data-f="exec" readonly><?php endif; ?></div>
-                    <div class="col-md-2"><?= $lab('mat', 'Matrícula', true) . $inp('mat', 'text', ' readonly') ?></div>
+                    <div class="col-md-2"><?= $lab('mat', 'Código do executivo', true) . $inp('mat', 'text', ' readonly') ?></div>
                     <div class="col-md-5"><?= $lab('gestor', 'Gestor comercial', true) . $inp('gestor', 'text', ' readonly') ?></div>
                     <div class="col-md-7"><?= $lab('ccom', 'Contato comercial') . $inp('ccom', 'text', ' readonly') ?></div>
                     <div class="col-md-5"><?= $lab('venda', 'Venda', true) . $sel('Venda', 'venda', true) ?></div>
@@ -111,13 +112,13 @@ $modoTxt = ['nova' => '', 'edicao' => 'Alterando a PI ' . ($b['piNumero'] ?? '')
                     </div>
                 </div></section>
 
-            <section class="form-section" id="s4"><div class="form-section-head"><span class="step">4</span><h2>Campanha</h2><p>Na TV, período em mais de um mês gera uma PI por mês</p></div>
+            <section class="form-section" id="s4"><div class="form-section-head"><span class="step">4</span><h2>Campanha</h2><p>Na TV, período em mais de um mês gera uma PI por mês; mídia avulsa (X) e patrocínio saem em PIs separadas</p></div>
                 <div class="form-section-body"><div class="row g-3">
                     <div class="col-md-6"><?= $lab('titulo', 'Título da campanha', true) . $inp('titulo', 'text', ' maxlength="160"') ?></div>
                     <div class="col-md-6"><?= $lab('produto', 'Produto / projeto', true) . $inp('produto', 'text', ' maxlength="160"') ?></div>
                     <div class="col-md-3"><?= $lab('ini', 'Início', true) . $inp('ini', 'date') ?></div>
                     <div class="col-md-3"><?= $lab('fim', 'Fim', true) . $inp('fim', 'date') ?></div>
-                    <div class="col-md-2"><?= $lab('prazo', 'Prazo (dias)') . $inp('prazo', 'number', ' min="0"') ?></div>
+                    <div class="col-md-2"><?= $lab('prazo', 'Dias fora o mês') . $inp('prazo', 'number', ' min="0"') ?></div>
                     <div class="col-md-4"><?= $lab('pcob', 'Praça de cobrança', true) . $sel('Praça de cobrança', 'pcob', true) ?></div>
                 </div><div id="perNote" class="mt-3"></div></div></section>
 

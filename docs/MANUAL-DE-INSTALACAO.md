@@ -214,7 +214,7 @@ Responda às perguntas (Enter aceita o valor entre colchetes). A senha não apar
 ## Etapa 6 · Primeiro acesso e cadastros iniciais
 
 1. Entre com o usuário e a senha provisória do administrador. O sistema pede uma **senha pessoal** (mínimo de 12 caracteres para administradores). Assim, quem instalou não conhece a senha definitiva.
-2. **Gestão → Usuários:** cadastre primeiro os **gerentes** e o **diretor**, depois a **Conferência/OPEC**, o **Financeiro** e os **executivos** (cada executivo com o seu gestor e a sua matrícula). Ao salvar, o sistema mostra **uma única vez** a senha provisória da pessoa: entregue-a pessoalmente.
+2. **Gestão → Usuários:** cadastre primeiro os **gerentes** e o **diretor**, depois a **Conferência/OPEC**, o **Financeiro** e os **executivos** (cada executivo com o seu gestor e o seu código do executivo). Ao salvar, o sistema mostra **uma única vez** a senha provisória da pessoa: entregue-a pessoalmente.
 3. **Gestão → Configurações:** confira os prazos (SLA), o tamanho mínimo de senha e, quando a diretoria definir, as **alçadas** de desconto e bonificação (vazias = tudo vai ao gestor).
 4. **Gestão → Tabelas e veículos:** confira os dados das **empresas emissoras** (CNPJ e endereço que saem na PI) e os feriados.
 5. **E-mail (opcional):** para o CRM enviar e-mails (recuperação de senha, avisos), preencha no `.env` as linhas `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` e `MAIL_FROM_ADDRESS` com os dados do e-mail da empresa. Sem isso, os avisos ficam dentro do CRM (sino no topo) e a senha esquecida é redefinida pelo administrador.

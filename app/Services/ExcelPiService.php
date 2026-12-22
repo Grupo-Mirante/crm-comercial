@@ -73,6 +73,12 @@ final class ExcelPiService
         return round((float) ($v ?? 0), 2);
     }
 
+    /** Altura (pt) de um texto que quebra numa coluna com cerca de $porLinha caracteres. */
+    private static function alturaTexto(string $t, int $porLinha, float $linha): float
+    {
+        return $linha * max(1, (int) ceil(mb_strlen($t) / $porLinha));
+    }
+
     /** @param array<string,mixed> $o */
     private function put(string $rng, mixed $v, array $o = []): void
     {
@@ -207,9 +213,9 @@ final class ExcelPiService
         $this->r = 3;
         $tabDesc = (string) Database::value('SELECT t.descricao FROM tabelas_precos t WHERE t.codigo = ? AND t.veiculo_id = ? AND t.ano_vigencia = ?', [$R['tab'] ?? '', (int) ($f['veic'] ?? 0), (int) ($R['ano'] ?? 0)]);
         $this->fields([['A', 'B', 'Nº DA PI', $f['num'] ?? '', ['bold' => true, 'size' => 9]], ['C', 'C', 'Nº DO RP', $f['rp'] ?? ''],
-            ['D', 'F', 'TIPO DE PI', ($f['tipo'] ?? '') . (!empty($f['parte']) ? " (PI {$f['parte']} da campanha)" : '')], ['G', 'N', 'PI DE ORIGEM', $f['origem'] ?? ''],
+            ['D', 'F', 'TIPO DE PI', ($f['tipo'] ?? '') . (!empty($f['parte']) ? " (PI {$f['parte']})" : ''), ['shrink' => true, 'wrap' => false]], ['G', 'N', 'PI DE ORIGEM', $f['origem'] ?? ''],
             ['O', 'U', 'DATA DE EMISSÃO', data_br($f['emissao'] ?? ''), ['h' => 'center']], ['V', 'AD', 'TABELA / PRAÇA', ($R['tab'] ?? '') . ($tabDesc ? ' · ' . $tabDesc : '')],
-            ['AE', 'AL', 'EXECUTIVO DE CONTAS', $f['exec'] ?? ''], ['AM', 'AN', 'MATRÍCULA', $f['mat'] ?? '', ['h' => 'center']], ['AO', 'AR', 'GESTOR COMERCIAL', $f['gestor'] ?? '']]);
+            ['AE', 'AL', 'EXECUTIVO DE CONTAS', $f['exec'] ?? ''], ['AM', 'AN', 'CÓD. EXECUTIVO', $f['mat'] ?? '', ['h' => 'center']], ['AO', 'AR', 'GESTOR COMERCIAL', $f['gestor'] ?? '']]);
         $ag = ($f['venda'] ?? '') === 'Agência';
         $r = $this->r;
         $this->put("A{$r}:U{$r}", 'AGÊNCIA' . ($ag ? '' : '  (venda direta)'), ['size' => 8, 'bold' => true, 'color' => 'FFFFFF', 'fill' => self::NAVY]);
@@ -229,15 +235,20 @@ final class ExcelPiService
         $this->band('CAMPANHA');
         $months = $R['months'] ?? [];
         $multi = !empty($R['multi']);
-        $this->fields([['A', 'B', 'TÍTULO', $f['titulo'] ?? '', ['bold' => true]], ['C', 'F', 'PRODUTO / PROJETO', $f['produto'] ?? ''], ['G', 'N', 'INÍCIO', data_br($f['ini'] ?? ''), ['h' => 'center']],
-            ['O', 'V', 'FIM', data_br($f['fim'] ?? ''), ['h' => 'center']], ['W', 'AD', $multi ? 'MESES' : 'MÊS / ANO', implode(' · ', array_map(fn ($M) => $multi ? $M['short'] : $M['label'], $months)), ['h' => 'center']],
-            ['AE', 'AK', 'PRAZO DE PAGAMENTO', !empty($f['prazo']) ? $f['prazo'] . ' dias' : '', ['h' => 'center']], ['AL', 'AN', 'PRAÇA DE COBRANÇA', $f['pcob'] ?? ''], ['AO', 'AR', 'FORMA DE PAGAMENTO', $f['forma'] ?? '']]);
+        $this->fields([['A', 'B', 'TÍTULO', $f['titulo'] ?? '', ['bold' => true]], ['C', 'F', 'PRODUTO / PROJETO', $f['produto'] ?? ''], ['G', 'K', 'INÍCIO', data_br($f['ini'] ?? ''), ['h' => 'center']],
+            ['L', 'P', 'FIM', data_br($f['fim'] ?? ''), ['h' => 'center']], ['Q', 'AE', $multi ? 'MESES' : 'MÊS / ANO', mb_strtoupper(implode(' · ', array_map(fn ($M) => $multi ? $M['short'] : $M['label'], $months))), ['h' => 'center', 'bold' => true, 'size' => count($months) > 6 ? 8 : (count($months) > 4 ? 9 : 14), 'wrap' => count($months) > 6, 'color' => self::NAVY]],
+            ['AF', 'AK', 'PRAZO DE PAGAMENTO', !empty($f['prazo']) ? $f['prazo'] . ' dias fora o mês' : '', ['h' => 'center', 'size' => 7]], ['AL', 'AN', 'PRAÇA DE COBRANÇA', $f['pcob'] ?? ''], ['AO', 'AR', 'FORMA DE PAGAMENTO', $f['forma'] ?? '']]);
+        $ws->getRowDimension($this->r - 1)->setRowHeight(count($months) > 6 ? 24 : 19); // mês/ano em destaque
         $sub = [];
 
         // ------------------------------------------------ inserções
         $ins = $R['ins'] ?? [];
         if ($ins) {
-            $this->band('COMPRA DE INSERÇÕES' . ($multi ? '  ·  uma linha por mês (o mês está na descrição)' : (isset($months[0]) ? '  ·  grade de ' . $months[0]['label'] : '')));
+            $this->band('COMPRA DE INSERÇÕES' . ($multi ? '  ·  uma linha por mês (o mês está na descrição)' : (isset($months[0]) ? '  ·  ' . mb_strtoupper($months[0]['label']) : '')));
+            if (!$multi && isset($months[0])) {
+                $ws->getStyle('A' . ($this->r - 1))->getFont()->setSize(13);
+                $ws->getRowDimension($this->r - 1)->setRowHeight(18);
+            }
             $h1 = $this->r;
             $h2 = $h1 + 1;
             $one = !$multi ? ($months[0] ?? null) : null;
@@ -259,7 +270,8 @@ final class ExcelPiService
                 $M = $x['M'] ?? null;
                 $bonif = in_array($x['cob'] ?? 'Avulsa', ['Bonificado', 'Reaplicação'], true);
                 $this->val("A{$r}", $x['sigla'] ?? '', ['bold' => true]);
-                $this->val("B{$r}", ($x['nome'] ?? '') . ($multi && $M ? ' · ' . $M['short'] : ''), ['shrink' => true, 'wrap' => false]);
+                $extra = implode(' · ', $x['extra'] ?? []);
+                $this->val("B{$r}", ($x['nome'] ?? '') . ($multi && $M ? ' · ' . $M['short'] : '') . ($extra !== '' ? "\n" . $extra : ''), $extra !== '' ? ['size' => 7] : ['shrink' => true, 'wrap' => false]);
                 $this->val("C{$r}", $x['dias'] ?? '', ['size' => 6.5, 'shrink' => true, 'wrap' => false]);
                 $this->val("D{$r}", (int) ($l['dur'] ?? 0) ?: null, ['h' => 'center']);
                 $this->val("E{$r}", $x['idx'], ['h' => 'center', 'fmt' => '0.0##']);
@@ -290,12 +302,12 @@ final class ExcelPiService
                 $this->val("AP{$r}", ['f' => $bonif ? '0' : "AN{$r}*(1-N(AO{$r}))"], ['h' => 'right', 'fmt' => self::MON]);
                 $this->val("AQ{$r}", $x['imp'] ?: null, ['h' => 'right', 'fmt' => self::INT, 'size' => 7]);
                 $this->val("AR{$r}", $x['grp'] ?: null, ['h' => 'right', 'fmt' => '0.0', 'size' => 7]);
-                $ws->getRowDimension($r)->setRowHeight(11.5);
+                $ws->getRowDimension($r)->setRowHeight($extra !== '' ? self::alturaTexto($extra, 26, 10) + 9 : 11.5);
                 $this->r++;
             }
             $r1 = $this->r - 1;
             $r = $this->r;
-            $this->put("A{$r}:F{$r}", 'Nº DE INSERÇÕES POR DIA / SUBTOTAL', ['size' => 6.5, 'bold' => true, 'fill' => self::LAB]);
+            $this->put("A{$r}:F{$r}", 'TOTAL DE INSERÇÕES POR DIA', ['size' => 6.5, 'bold' => true, 'fill' => self::LAB]);
             for ($d = 1; $d <= 31; $d++) {
                 $c = self::col(6 + $d);
                 $this->put("{$c}{$r}", ['f' => "SUM({$c}{$r0}:{$c}{$r1})"], ['size' => 6.5, 'bold' => true, 'fill' => self::LAB, 'h' => 'center', 'fmt' => '0;-0;""']);
@@ -327,14 +339,14 @@ final class ExcelPiService
                 $this->th("{$c}{$r}", $t);
             }
             $this->th("AQ{$r}:AR{$r}", 'OBSERVAÇÃO');
-            $ws->getRowDimension($r)->setRowHeight(10);
+            $ws->getRowDimension($r)->setRowHeight(18); // títulos em duas linhas
             $this->r++;
             $r0 = $this->r;
             foreach ($pat as $x) {
                 $r = $this->r;
                 $bonif = in_array($x['cob'] ?? 'Avulsa', ['Bonificado', 'Reaplicação'], true);
                 $this->val("A{$r}", $x['sigla'] ?? '', ['bold' => true]);
-                $this->val("B{$r}", ($x['nome'] ?? '') . (!empty($x['vin']) ? ' · vinheta ' . $x['vin'] . '"' : '') . (!empty($x['mes']) ? ' · ' . $x['mes'] : ''), ['shrink' => true, 'wrap' => false]);
+                $this->val("B{$r}", ($x['nome'] ?? '') . (!empty($x['vin']) ? ' · vinheta ' . $x['vin'] . '"' : '') . (!empty($x['mes']) ? ' · ' . $x['mes'] : '') . (!empty($x['extra']) ? "\n" . implode(' · ', $x['extra']) : ''), !empty($x['extra']) ? ['size' => 7] : ['shrink' => true, 'wrap' => false]);
                 $this->val("C{$r}", $x['dias'] ?? '', ['size' => 6.5, 'shrink' => true, 'wrap' => false]);
                 $this->val("D{$r}", $x['cot'], ['h' => 'center']);
                 $this->val("E{$r}:F{$r}", $x['cob'] ?? 'Avulsa', ['size' => 6.5, 'h' => 'center']);
@@ -347,7 +359,8 @@ final class ExcelPiService
                 $this->val("AO{$r}", (float) ($x['desc'] ?? 0) / 100 ?: null, ['h' => 'center', 'fmt' => self::PCT]);
                 $this->val("AP{$r}", ['f' => $bonif ? '0' : "AN{$r}*(1-N(AO{$r}))"], ['h' => 'right', 'fmt' => self::MON]);
                 $this->val("AQ{$r}:AR{$r}", $x['l']['obs'] ?? '', ['size' => 6.5]);
-                $ws->getRowDimension($r)->setRowHeight(11.5);
+                $extra = implode(' · ', $x['extra'] ?? []);
+                $ws->getRowDimension($r)->setRowHeight($extra !== '' ? self::alturaTexto($extra, 26, 10) + 18 : 11.5);
                 $this->r++;
             }
             $this->subTotal('SUBTOTAL PATROCÍNIOS', $r0, $this->r - 1, 'pat', 1, $T);
@@ -364,7 +377,7 @@ final class ExcelPiService
                          ['AL', 'AL', 'DIAS / QTD / IMPR.'], ['AM', 'AM', 'MENSAL / UNIT. / CPM'], ['AN', 'AN', 'VALOR TABELA'], ['AO', 'AO', '% DESC.'], ['AP', 'AP', 'TOTAL C/ DESC.'], ['AQ', 'AR', 'OBSERVAÇÃO']] as [$a, $b, $t]) {
                 $this->th("{$a}{$r}:{$b}{$r}", $t);
             }
-            $ws->getRowDimension($r)->setRowHeight(10);
+            $ws->getRowDimension($r)->setRowHeight(18); // títulos em duas linhas
             $this->r++;
             $r0 = $this->r;
             foreach ($dig as $x) {
@@ -388,11 +401,11 @@ final class ExcelPiService
                 $this->val("AP{$r}", ['f' => ($cob === 'Bonificado' || $cob === 'Incluso no pacote') ? '0' : "AN{$r}*(1-N(AO{$r}))"], ['h' => 'right', 'fmt' => self::MON]);
                 $segs = $x['segs'] ?? \App\Services\Calculo\CalculadoraPi::segmentacao($x['l'] ?? []); // PIs gravadas antes dos campos separados
                 $obs = implode(' · ', array_filter([$x['l']['obs'] ?? '', ($mod !== 'CPM' && !empty($d['entrega'])) ? 'entrega est. ' . numero($d['entrega']) : '']));
-                $obs = implode("\n", array_filter([$segs ? "Segmentação:\n" . implode("\n", $segs) : '', $obs]));
+                $obs = implode("\n", array_filter([$x['entdet']['txt'] ?? '', $segs ? "Segmentação:\n" . implode("\n", $segs) : '', $obs]));
                 $this->val("AQ{$r}:AR{$r}", $obs, ['size' => 6]);
                 // AQ:AR (largura 17,5 ≈ 73 pt) comporta cerca de 24 caracteres de Arial 6: conta também as quebras automáticas
                 $linhas = array_sum(array_map(fn ($t) => max(1, (int) ceil(mb_strlen($t) / 24)), explode("\n", $obs)));
-                $ws->getRowDimension($r)->setRowHeight($segs ? 8 * $linhas + 3 : 11.5);
+                $ws->getRowDimension($r)->setRowHeight($segs || !empty($x['entdet']) ? 8 * $linhas + 3 : 11.5);
                 $this->r++;
             }
             $this->subTotal('SUBTOTAL DIGITAL', $r0, $this->r - 1, 'dig', null, $T);
@@ -409,7 +422,7 @@ final class ExcelPiService
                          ['AL', 'AL', 'COTAS'], ['AM', 'AM', 'VALOR DA COTA'], ['AN', 'AN', 'VALOR TABELA'], ['AO', 'AO', '% DESC.'], ['AP', 'AP', 'TOTAL C/ DESC.'], ['AQ', 'AR', 'OBSERVAÇÃO']] as [$a, $b, $t]) {
                 $this->th("{$a}{$r}:{$b}{$r}", $t);
             }
-            $ws->getRowDimension($r)->setRowHeight(10);
+            $ws->getRowDimension($r)->setRowHeight(18); // títulos em duas linhas
             $this->r++;
             $r0 = $this->r;
             $nomesVeic = [];
@@ -447,7 +460,7 @@ final class ExcelPiService
                          ['AL', 'AL', 'PUBLIC.'], ['AM', 'AM', 'R$ CM/COL'], ['AN', 'AN', 'VALOR TABELA'], ['AO', 'AO', '% DESC.'], ['AP', 'AP', 'NEGOCIADO'], ['AQ', 'AR', 'CM/COL TOTAL']] as [$a, $b, $t]) {
                 $this->th("{$a}{$r}:{$b}{$r}", $t);
             }
-            $ws->getRowDimension($r)->setRowHeight(10);
+            $ws->getRowDimension($r)->setRowHeight(18); // títulos em duas linhas
             $this->r++;
             $r0 = $this->r;
             foreach ($avi as $x) {
@@ -566,10 +579,13 @@ final class ExcelPiService
         $this->r++;
         $cidade = (string) (Database::value('SELECT cidade FROM tabelas_precos WHERE codigo = ? AND veiculo_id = ? AND ano_vigencia = ?', [$R['tab'] ?? '', (int) ($f['veic'] ?? 0), (int) ($R['ano'] ?? 0)]) ?: Configuracao::texto('praca_padrao_cidade', 'São Luís - MA'));
         $this->put("A{$this->r}:C{$this->r}", $cidade . ', ' . (data_br($f['emissao'] ?? '') ?: '____/____/______'), ['size' => 7.5, 'border' => false]);
-        $this->put("D{$this->r}:AR{$this->r}", 'AUTORIZAMOS O PRESENTE CONTRATO CONFORME ESPECIFICAÇÕES E CLÁUSULAS AQUI CONTIDAS.', ['size' => 7, 'bold' => true, 'border' => false, 'h' => 'center']);
+        // espaço para o carimbo de autorização do Financeiro, ao lado das assinaturas
+        $topo = $this->r;
+        $this->put("D{$this->r}:AL{$this->r}", 'AUTORIZAMOS O PRESENTE CONTRATO CONFORME ESPECIFICAÇÕES E CLÁUSULAS AQUI CONTIDAS.', ['size' => 7, 'bold' => true, 'border' => false, 'h' => 'center']);
+        $ws->getRowDimension($this->r + 1)->setRowHeight(26);
         $this->r += 2;
-        $sig = [['A', 'C', 'CLIENTE' . (!empty($f['ac_nome']) ? ' — ' . $f['ac_nome'] : '')], ['G', 'U', $ag ? 'AGÊNCIA — ' . ($f['ag_nome'] ?? '') : 'AGÊNCIA'],
-            ['W', 'AL', 'EXECUTIVO DE CONTAS — ' . ($f['exec'] ?? '')], ['AN', 'AR', 'GESTOR COMERCIAL — ' . ($f['gestor'] ?? '')]];
+        $sig = [['A', 'B', 'CLIENTE' . (!empty($f['ac_nome']) ? ' — ' . $f['ac_nome'] : '')], ['D', 'O', $ag ? 'AGÊNCIA — ' . ($f['ag_nome'] ?? '') : 'AGÊNCIA'],
+            ['Q', 'AB', 'EXECUTIVO DE CONTAS — ' . ($f['exec'] ?? '')], ['AD', 'AL', 'GESTOR COMERCIAL — ' . ($f['gestor'] ?? '')]];
         foreach ($sig as [$a, $b]) {
             $ws->getStyle("{$a}{$this->r}:{$b}{$this->r}")->getBorders()->getBottom()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('000000');
         }
@@ -578,6 +594,11 @@ final class ExcelPiService
         foreach ($sig as [$a, $b, $t]) {
             $this->put("{$a}{$this->r}:{$b}{$this->r}", $t, ['size' => 6.5, 'border' => false, 'h' => 'center']);
         }
+        $ws->getRowDimension($this->r)->setRowHeight(17);
+        $caixa = "AN{$topo}:AR{$this->r}";
+        $this->put($caixa, "AUTORIZAÇÃO DO FINANCEIRO\n(carimbo e data)", ['size' => 6.5, 'bold' => true, 'border' => false, 'h' => 'center', 'color' => '595959']);
+        $ws->getStyle($caixa)->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
+        $ws->getStyle($caixa)->getBorders()->getOutline()->setBorderStyle(Border::BORDER_MEDIUMDASHED)->getColor()->setRGB('404040');
 
         // ------------------------------------------------ página: A4 horizontal, 1 página
         $ps = $ws->getPageSetup();

@@ -13,6 +13,7 @@ $m = fn ($v) => number_format((float) $v, 2, ',', '.');
 $pct = fn ($v) => (float) $v ? number_format((float) $v, 1, ',', '') . '%' : '';
 $s = fn (float $pt) => round($pt * $z, 2) . 'pt';
 $v = fn ($x) => ($x = trim((string) ($x ?? ''))) !== '' ? e($x) : '<span class="vz">—</span>';
+$tituloLongo = mb_strlen((string) ($E['titulo'] ?? '')) > 22; // ex.: G1 MARANHÃO · PATROCÍNIO E DIGITAL: encolhe para o número da PI não sair da página
 $NAVY = '#1F3A5F';
 $ACC = '#2E6DB4';
 ?><!doctype html>
@@ -30,9 +31,9 @@ td, th { vertical-align: top; padding: 0; }
 .hd td { vertical-align: middle; }
 .hd .logo img { width: <?= $s(118) ?>; }
 .hd .tit { padding-left: <?= $s(12) ?>; border-left: <?= $s(2) ?> solid <?= $ACC ?>; }
-.hd .tit h1 { white-space: nowrap; font-size: <?= $s(12.6) ?>; color: <?= $NAVY ?>; margin: 0; letter-spacing: <?= $s(0.4) ?>; }
+.hd .tit h1 { white-space: nowrap; font-size: <?= $s($tituloLongo ? 10.4 : 12.6) ?>; color: <?= $NAVY ?>; margin: 0; letter-spacing: <?= $s(0.4) ?>; }
 .hd .tit .emi { font-size: <?= $s(7.4) ?>; color: #6B7684; margin-top: <?= $s(2) ?>; }
-.veic { display: inline-block; background: #E8F0FA; color: <?= $NAVY ?>; font-weight: bold; font-size: <?= $s(10) ?>; padding: <?= $s(3) ?> <?= $s(8) ?>; border-radius: <?= $s(10) ?>; }
+.veic { display: inline-block; background: #E8F0FA; color: <?= $NAVY ?>; font-weight: bold; font-size: <?= $s($tituloLongo ? 8 : 10) ?>; padding: <?= $s(3) ?> <?= $s(8) ?>; border-radius: <?= $s(10) ?>; }
 .num { background: <?= $NAVY ?>; color: #fff; border-radius: <?= $s(5) ?>; padding: <?= $s(4) ?> <?= $s(10) ?>; text-align: right; }
 .num .l { font-size: <?= $s(6.8) ?>; color: #BFD0E6; letter-spacing: <?= $s(0.6) ?>; }
 .num .n { white-space: nowrap; font-size: <?= $s(16.5) ?>; font-weight: bold; }
@@ -53,6 +54,9 @@ td, th { vertical-align: top; padding: 0; }
 /* Títulos de seção */
 .band { margin-top: <?= $s(6) ?>; margin-bottom: <?= $s(2) ?>; font-size: <?= $s(8) ?>; font-weight: bold; color: <?= $NAVY ?>; letter-spacing: <?= $s(0.8) ?>; border-left: <?= $s(3) ?> solid <?= $ACC ?>; padding-left: <?= $s(4) ?>; }
 .band span { color: #6B7684; font-weight: normal; letter-spacing: 0; }
+.band b.mes { font-size: <?= $s(14) ?>; color: #B00020; letter-spacing: <?= $s(0.4) ?>; }
+.mesano { white-space: nowrap; font-weight: bold; color: <?= $NAVY ?>; }
+.xt { font-size: <?= $s(6.8) ?>; font-weight: bold; color: <?= $ACC ?>; }
 
 /* Tabelas de itens */
 .it { table-layout: fixed; }
@@ -77,10 +81,12 @@ td, th { vertical-align: top; padding: 0; }
 .tot td.liq .val { font-size: <?= $s(12.4) ?>; font-weight: bold; color: #fff; }
 .cl { font-size: <?= $s(6.4) ?>; color: #4A5562; margin: 0 0 <?= $s(1) ?>; text-align: justify; }
 .aut { margin-top: <?= $s(5) ?>; font-size: <?= $s(7.8) ?>; }
-.sig { margin-top: <?= $s(18) ?>; }
+.sig { margin-top: <?= $s(4) ?>; }
 .sig td { padding: 0 <?= $s(8) ?>; }
 .sig td div { border-top: <?= $s(0.8) ?> solid #1E2732; text-align: center; padding-top: <?= $s(2) ?>; font-size: <?= $s(7.1) ?>; color: #4A5562; }
 .sig td div b { color: #1E2732; }
+.sig td { vertical-align: bottom; }
+.sig td.fin div { height: <?= $s(46) ?>; border: <?= $s(0.8) ?> dashed #6B7684; border-radius: <?= $s(4) ?>; padding-top: <?= $s(3) ?>; }
 .foot { position: fixed; bottom: <?= $s(-10) ?>; left: 0; right: 0; font-size: <?= $s(6.1) ?>; color: #8A94A1; }
 .wm { position: fixed; top: 38%; left: 18%; font-size: 72pt; font-weight: bold; color: #B00020; opacity: 0.07; transform: rotate(-18deg); letter-spacing: 6pt; }
 </style></head>
@@ -107,7 +113,7 @@ td, th { vertical-align: top; padding: 0; }
     <td><span class="k">Tipo</span><span class="val"><?= $v(($f['tipo'] ?? '') . (!empty($f['parte']) ? ' (PI ' . $f['parte'] . ')' : '')) ?></span></td>
     <td><span class="k">PI de origem</span><span class="val"><?= $v($f['origem'] ?? '') ?></span></td>
     <td><span class="k">Tabela / praça</span><span class="val"><?= $v($R['tab'] ?? '') ?></span></td>
-    <td><span class="k">Executivo de contas</span><span class="val"><?= $v(trim(($f['exec'] ?? '') . (!empty($f['mat']) ? ' (mat. ' . $f['mat'] . ')' : ''))) ?></span></td>
+    <td><span class="k">Executivo de contas</span><span class="val"><?= $v(trim(($f['exec'] ?? '') . (!empty($f['mat']) ? ' (cód. ' . $f['mat'] . ')' : ''))) ?></span></td>
     <td><span class="k">Gestor comercial</span><span class="val"><?= $v($f['gestor'] ?? '') ?></span></td>
 </tr></table>
 
@@ -139,23 +145,26 @@ td, th { vertical-align: top; padding: 0; }
     <td class="first" style="width:24%"><span class="k">Campanha (título)</span><span class="val b"><?= $v($f['titulo'] ?? '') ?></span></td>
     <td style="width:18%"><span class="k">Produto / projeto</span><span class="val"><?= $v($f['produto'] ?? '') ?></span></td>
     <td><span class="k">Período</span><span class="val b"><?= $v(trim(data_br($f['ini'] ?? '') . ' a ' . data_br($f['fim'] ?? ''), ' a')) ?></span></td>
-    <td><span class="k">Prazo</span><span class="val"><?= $v(!empty($f['prazo']) ? $f['prazo'] . ' dias' : '') ?></span></td>
+    <?php $mesAno = implode(' · ', array_map(fn ($M) => $multi ? ($M['short'] ?? '') : ($M['label'] ?? ''), $R['months'] ?? [])); ?>
+    <td class="c"><span class="k"><?= $multi ? 'Meses' : 'Mês / ano' ?></span><span class="mesano" style="font-size:<?= $s(count($R['months'] ?? []) > 4 ? 8.5 : (count($R['months'] ?? []) > 2 ? 11 : 15)) ?>"><?= $v(mb_strtoupper($mesAno)) ?></span></td>
+    <td><span class="k">Prazo de pagamento</span><span class="val"><?= $v(!empty($f['prazo']) ? $f['prazo'] . ' dias fora o mês' : '') ?></span></td>
     <td><span class="k">Praça de cobrança</span><span class="val"><?= $v($f['pcob'] ?? '') ?></span></td>
     <td><span class="k">Forma de pagamento</span><span class="val"><?= $v($f['forma'] ?? '') ?></span></td>
 </tr></table>
 
 <?php if (!empty($R['ins'])): $one = !$multi ? ($R['months'][0] ?? null) : null; ?>
-<div class="band">COMPRA DE INSERÇÕES<?= $multi ? ' <span>· uma linha por mês</span>' : ($one ? ' <span>· ' . e($one['short'] ?? '') . '</span>' : '') ?></div>
+<div class="band">COMPRA DE INSERÇÕES<?= $multi ? ' <span>· uma linha por mês</span>' : ($one ? ' · <b class="mes">' . e(mb_strtoupper($one['label'] ?? '')) . '</b>' : '') ?></div>
 <table class="it"><tr><th style="width:5%">SIGLA</th><th style="width:13.5%">PROGRAMA</th><th style="width:2.6%">DUR</th><th style="width:3%">ÍND.</th><th style="width:4.6%">COBR.</th>
 <?php for ($d = 1; $d <= 31; $d++): $di = $one ? \App\Helpers\Calendario::diaInfo($one, $f['ini'] ?? null, $f['fim'] ?? null, $d) : ['exists' => false]; ?><th class="d<?= !empty($di['weekend']) ? ' we' : '' ?>" style="width:1.5%"><?= $di['exists'] ? e($di['letter']) . '<br>' : '' ?><?= $d ?></th><?php endfor; ?>
 <th style="width:3%">Nº</th><th style="width:5.4%">UNIT.</th><th style="width:6%">BRUTO</th><th style="width:3.5%">DESC.</th><th style="width:6.9%">TOTAL</th></tr>
 <?php foreach (array_values($R['ins']) as $i => $x): $M = $x['M'] ?? null; $g = (array) ($x['g'] ?? []); ?>
-<tr<?= $i % 2 ? ' class="zz"' : '' ?>><td class="b"><?= e($x['sigla'] ?? '') ?></td><td><?= e(($x['nome'] ?? '') . ($multi && $M ? ' · ' . ($M['short'] ?? '') : '')) ?></td><td class="c"><?= (int) ($x['l']['dur'] ?? 0) ?></td><td class="c"><?= e(rtrim(rtrim(number_format((float) ($x['idx'] ?? 0), 3, ',', ''), '0'), ',')) ?></td><td class="c"><?= e($x['cob'] ?? '') ?></td>
+<tr<?= $i % 2 ? ' class="zz"' : '' ?>><td class="b"><?= e($x['sigla'] ?? '') ?></td><td><?= e(($x['nome'] ?? '') . ($multi && $M ? ' · ' . ($M['short'] ?? '') : '')) ?><?php if (!empty($x['extra'])): ?><br><span class="xt"><?= e(implode(' · ', $x['extra'])) ?></span><?php endif; ?></td><td class="c"><?= (int) ($x['l']['dur'] ?? 0) ?></td><td class="c"><?= e(rtrim(rtrim(number_format((float) ($x['idx'] ?? 0), 3, ',', ''), '0'), ',')) ?></td><td class="c"><?= e($x['cob'] ?? '') ?></td>
 <?php for ($d = 1; $d <= 31; $d++): $di = $M ? \App\Helpers\Calendario::diaInfo($M, $f['ini'] ?? null, $f['fim'] ?? null, $d) : ['exists' => false, 'ok' => false]; $q = (int) ($g[$d] ?? $g[(string) $d] ?? 0); ?>
 <td class="d<?= !$di['exists'] ? ' no' : (!$di['ok'] ? ' out' : (!empty($di['weekend']) ? ' we' : '')) ?><?= $q ? ' q' : '' ?>"><?= $q ?: '' ?></td><?php endfor; ?>
 <td class="c b"><?= (int) ($x['n'] ?? 0) ?></td><td class="r"><?= ($x['unit'] ?? null) !== null ? $m($x['unit']) : '—' ?></td><td class="r"><?= $m($x['bruto'] ?? 0) ?></td><td class="c"><?= $pct($x['desc'] ?? 0) ?></td><td class="r b"><?= $m($x['total'] ?? 0) ?></td></tr>
 <?php endforeach; ?>
-<tr class="sub"><td colspan="36">SUBTOTAL INSERÇÕES</td><td class="c"><?= numero(array_sum(array_column($R['ins'], 'n'))) ?></td><td></td><td class="r"><?= $m($T['insBruto'] ?? 0) ?></td><td></td><td class="r"><?= $m($T['insTotal'] ?? 0) ?></td></tr></table>
+<?php $porDia = []; foreach ($R['ins'] as $x) { foreach ((array) ($x['g'] ?? []) as $dia => $q) { $porDia[(int) $dia] = ($porDia[(int) $dia] ?? 0) + (int) $q; } } ?>
+<tr class="sub"><td colspan="5">TOTAL DE INSERÇÕES POR DIA</td><?php for ($d = 1; $d <= 31; $d++): ?><td class="d"><?= ($porDia[$d] ?? 0) ?: '' ?></td><?php endfor; ?><td class="c"><?= numero(array_sum(array_column($R['ins'], 'n'))) ?></td><td></td><td class="r"><?= $m($T['insBruto'] ?? 0) ?></td><td></td><td class="r"><?= $m($T['insTotal'] ?? 0) ?></td></tr></table>
 <?php endif; ?>
 
 <?php foreach ([['pat', 'COMPRA DE PATROCÍNIOS', 'patTab', 'patTotal'], ['dig', 'PATROCÍNIO E MÍDIA DIGITAL', 'digTab', 'digTotal'], ['prj', 'PROJETOS ESPECIAIS', 'prjTab', 'prjTotal'], ['avi', 'PUBLICIDADE LEGAL', 'aviTab', 'aviTotal']] as [$k, $tit, $kt, $kn]): if (empty($R[$k])) continue; ?>
@@ -171,7 +180,7 @@ td, th { vertical-align: top; padding: 0; }
     $qtd = match ($k) { 'pat' => $x['cot'] ?? '', 'dig' => ($x['mod'] ?? '') === 'CPM' ? numero($x['ent'] ?? 0) . ' impr.' : numero($x['qtd'] ?? 0), 'prj' => $x['q'] ?? '', default => $x['pub'] ?? '' };
     $unit = match ($k) { 'pat' => ($x['valor'] ?? null) !== null ? $x['valor'] / max(1, (int) ($x['cot'] ?? 1)) : null, default => $x['unit'] ?? null };
     $tab = match ($k) { 'pat' => $x['valor'] ?? 0, default => $x['tab'] ?? 0 }; ?>
-<tr<?= $i % 2 ? ' class="zz"' : '' ?>><td class="b"><?= e($x['sigla'] ?? ($x['codigo'] ?? '')) ?></td><td><?= e($x['nome'] ?? '') ?></td><td><?= e($det) ?><?php $segs = $k === 'dig' ? ($x['segs'] ?? \App\Services\Calculo\CalculadoraPi::segmentacao($x['l'] ?? [])) : []; if ($segs): ?><br><b>Segmentação:</b><?php foreach ($segs as $sg): ?><br><?= e($sg) ?><?php endforeach; endif; ?></td><td class="c"><?= e($x['cob'] ?? '') ?></td><td class="c"><?= e((string) $qtd) ?></td><td class="r"><?= $unit !== null ? $m($unit) : 'sob consulta' ?></td><td class="r"><?= $m($tab) ?></td><td class="c"><?= $pct($x['desc'] ?? 0) ?></td><td class="r b"><?= $m($x['total'] ?? 0) ?></td></tr>
+<tr<?= $i % 2 ? ' class="zz"' : '' ?>><td class="b"><?= e($x['sigla'] ?? ($x['codigo'] ?? '')) ?></td><td><?= e($x['nome'] ?? '') ?><?php if (!empty($x['extra'])): ?><br><span class="xt"><?= e(implode(' · ', $x['extra'])) ?></span><?php endif; ?></td><td><?= e($det) ?><?php if (!empty($x['entdet']['txt'])): ?><br><b><?= e($x['entdet']['txt']) ?></b><?php endif; ?><?php $segs = $k === 'dig' ? ($x['segs'] ?? \App\Services\Calculo\CalculadoraPi::segmentacao($x['l'] ?? [])) : []; if ($segs): ?><br><b>Segmentação:</b><?php foreach ($segs as $sg): ?><br><?= e($sg) ?><?php endforeach; endif; ?></td><td class="c"><?= e($x['cob'] ?? '') ?></td><td class="c"><?= e((string) $qtd) ?></td><td class="r"><?= $unit !== null ? $m($unit) : 'sob consulta' ?></td><td class="r"><?= $m($tab) ?></td><td class="c"><?= $pct($x['desc'] ?? 0) ?></td><td class="r b"><?= $m($x['total'] ?? 0) ?></td></tr>
 <?php endforeach; ?>
 <tr class="sub"><td colspan="6">SUBTOTAL</td><td class="r"><?= $m($T[$kt] ?? 0) ?></td><td></td><td class="r"><?= $m($T[$kn] ?? 0) ?></td></tr></table>
 <?php endforeach; ?>
@@ -218,9 +227,10 @@ td, th { vertical-align: top; padding: 0; }
 
 <div class="aut"><?= e($cidade ?? '') ?>, <?= e(data_br($f['emissao'] ?? '')) ?> · <b>AUTORIZAMOS O PRESENTE CONTRATO CONFORME ESPECIFICAÇÕES E CLÁUSULAS AQUI CONTIDAS.</b></div>
 <table class="sig"><tr>
-    <td style="width:25%"><div><b>CLIENTE</b><?= !empty($f['ac_nome']) ? ' — ' . e($f['ac_nome']) : '' ?></div></td>
-    <td style="width:25%"><div><b>AGÊNCIA</b><?= $ag && !empty($f['ag_nome']) ? ' — ' . e($f['ag_nome']) : '' ?></div></td>
-    <td style="width:25%"><div><b>EXECUTIVO DE CONTAS</b><?= !empty($f['exec']) ? ' — ' . e($f['exec']) : '' ?></div></td>
-    <td style="width:25%"><div><b>GESTOR COMERCIAL</b><?= !empty($f['gestor']) ? ' — ' . e($f['gestor']) : '' ?></div></td>
+    <td style="width:20%"><div><b>CLIENTE</b><?= !empty($f['ac_nome']) ? '<br>' . e($f['ac_nome']) : '<br>&nbsp;' ?></div></td>
+    <td style="width:20%"><div><b>AGÊNCIA</b><?= $ag && !empty($f['ag_nome']) ? '<br>' . e($f['ag_nome']) : '<br>&nbsp;' ?></div></td>
+    <td style="width:20%"><div><b>EXECUTIVO DE CONTAS</b><?= !empty($f['exec']) ? '<br>' . e($f['exec']) : '<br>&nbsp;' ?></div></td>
+    <td style="width:20%"><div><b>GESTOR COMERCIAL</b><?= !empty($f['gestor']) ? '<br>' . e($f['gestor']) : '<br>&nbsp;' ?></div></td>
+    <td class="fin" style="width:20%"><div><b>AUTORIZAÇÃO DO FINANCEIRO</b><br>carimbo e data</div></td>
 </tr></table>
 </body></html>

@@ -66,7 +66,7 @@ $rota = fn (string $p) => in_array($p, \App\Core\Router::$caminhos, true);
             <div><dt>Campanha</dt><dd><?= e($pi['titulo'] ?: '—') ?></dd></div>
             <div><dt>Produto</dt><dd><?= e($pi['produto'] ?: '—') ?></dd></div>
             <div><dt>Gestor</dt><dd><?= e($pi['gestor'] ?: '—') ?></dd></div>
-            <div><dt>Pagamento</dt><dd><?= e(trim(($pi['forma_pagamento'] ?? '') . ($pi['prazo_pagamento_dias'] ? ' · ' . $pi['prazo_pagamento_dias'] . ' dias' : ''))) ?: '—' ?></dd></div>
+            <div><dt>Pagamento</dt><dd><?= e(trim(($pi['forma_pagamento'] ?? '') . ($pi['prazo_pagamento_dias'] ? ' · ' . $pi['prazo_pagamento_dias'] . ' dias fora o mês' : ''))) ?: '—' ?></dd></div>
             <div><dt>Cliente</dt><dd><?= $pi['cliente_id'] && can('clientes.ver') ? '<a href="' . e(url('/clientes/' . $pi['cliente_id'])) . '">' . e($pi['cliente_razao']) . '</a>' : e($pi['cliente_razao']) ?><div class="small-muted"><?= e($f['cli_cnpj'] ?? '') ?></div></dd></div>
             <div><dt>Contato · faturamento</dt><dd class="small"><?= e($f['cli_contato'] ?? '') ?><br><?= e($f['cli_email'] ?? '') ?></dd></div>
             <div><dt>Aceite do cliente</dt><dd><?= e(($f['ac_nome'] ?? '') ?: '—') ?><?= !empty($f['ac_data']) ? ' · ' . e(data_br($f['ac_data'])) : '' ?></dd></div>
@@ -81,6 +81,7 @@ $rota = fn (string $p) => in_array($p, \App\Core\Router::$caminhos, true);
             <thead><tr><th>Sigla</th><th>Descrição</th><?= $bk === 'insercao' ? '<th>Mês</th><th class="num">Dur.</th>' : '' ?><th>Cobrança</th><th class="num">Qtd</th><th class="num">Unitário</th><th class="num">Tabela</th><th class="num">Desc.</th><th class="num">Total</th></tr></thead>
             <tbody><?php foreach ($porBloco[$bk] as $it): $dt = json_decode((string) $it['detalhes'], true) ?: []; ?>
                 <tr><td><code><?= e($it['sigla']) ?></code></td><td class="small"><?= e($it['descricao']) ?><?php if (!empty($dt['dias'])): ?><div class="small-muted"><?= e(is_array($dt['dias']) ? '' : $dt['dias']) ?></div><?php endif; ?>
+                    <?php if (!empty($dt['extra'])): ?><div class="small-muted"><?= e(implode(' · ', $dt['extra'])) ?></div><?php endif; ?>
                     <?php if ($bk === 'digital' && !empty($dt['proporcao'])): ?><div class="small-muted"><?= e(data_br($it['data_inicio'])) ?> a <?= e(data_br($it['data_fim'])) ?> · <?= e(implode(' + ', $dt['proporcao'])) ?></div><?php endif; ?>
                     <?php if ($bk === 'publicidade_legal'): ?><div class="small-muted"><?= e(($dt['material'] ?? '') . ' · ' . (float) $it['colunas'] . ' col × ' . (float) $it['centimetros'] . ' cm') ?></div><?php endif; ?></td>
                     <?= $bk === 'insercao' ? '<td class="small">' . e($it['mes_ref']) . '</td><td class="num">' . (int) $it['duracao_seg'] . '"</td>' : '' ?>
