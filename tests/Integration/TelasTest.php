@@ -46,10 +46,15 @@ final class TelasTest extends TestCase
         $fmt = (int) Database::value("SELECT id FROM formatos_midia WHERE sigla = 'IBAL'");
         \App\Services\Auditoria::registrar('teste_telas', 'teste', 1, 'Registro para abrir o detalhe da auditoria', ['a' => 1], ['a' => 2]);
         $log = (int) Database::value('SELECT MAX(id) FROM logs_auditoria');
+        [$modelo] = \App\Services\Precos\AtualizacaoPrecosService::modelo(1, 2026);
+        $copia = tempnam(sys_get_temp_dir(), 'md') . '.xlsx';
+        rename($modelo, $copia);
+        $atu = \App\Services\Precos\AtualizacaoPrecosService::enviar(1, '2026-12-20', 'teste de telas', ['name' => 'modelo.xlsx', 'tmp_name' => $copia, 'error' => UPLOAD_ERR_OK]);
         return ['/', '/notificacoes', '/minha-senha', '/clientes', '/clientes/novo', "/clientes/{$cli}", "/clientes/{$cli}/editar", '/agencias', '/agencias/nova', "/agencias/{$ag}", "/agencias/{$ag}/editar",
             '/usuarios', '/usuarios/novo', "/usuarios/{$us}", "/usuarios/{$us}/editar", '/permissoes', '/cadastros', '/cadastros/empresas', '/cadastros/veiculos', '/cadastros/veiculos/1',
             '/cadastros/tabelas', "/cadastros/tabelas/{$tab}/precos", "/cadastros/tabelas/{$tabTv}/precos", "/cadastros/tabelas/{$tabDig}/precos", '/cadastros/programas', '/cadastros/programas/novo', "/cadastros/programas/{$prog}",
             '/cadastros/formatos', '/cadastros/formatos/novo', "/cadastros/formatos/{$fmt}", '/cadastros/indices', '/cadastros/clausulas', '/cadastros/feriados', '/cadastros/listas',
+            '/cadastros/precos/atualizacoes', "/cadastros/precos/atualizacoes/{$atu}", "/cadastros/precos/atualizacoes/{$atu}/arquivo",
             '/configuracoes', '/auditoria', "/auditoria/{$log}"];
     }
 
@@ -61,6 +66,8 @@ final class TelasTest extends TestCase
             self::assertSame(200, $r->status(), "GET {$pg}: " . strip_tags(substr($r->body(), 0, 300)));
             self::assertStringNotContainsString('Algo deu errado', $r->body(), $pg);
         }
+        $r = $this->req('GET', '/cadastros/precos/modelo', [], ['veiculo' => '5']);
+        self::assertSame(200, $r->status(), 'planilha modelo do Imirante');
         $r = $this->req('GET', '/api/clientes', [], ['q' => 'Cliente']);
         self::assertSame(200, $r->status());
         self::assertSame('Cliente Teste Comércio Ltda.', json_decode($r->body(), true)['itens'][0]['titulo']);
@@ -81,7 +88,7 @@ final class TelasTest extends TestCase
     public function testPermissoesNasRotas(): void
     {
         $this->entrar('teste.exec');
-        foreach (['/usuarios', '/permissoes', '/cadastros', '/configuracoes', '/auditoria', '/clientes/1/excluir'] as $pg) {
+        foreach (['/usuarios', '/permissoes', '/cadastros', '/cadastros/precos/atualizacoes', '/configuracoes', '/auditoria', '/clientes/1/excluir'] as $pg) {
             $metodo = str_ends_with($pg, 'excluir') ? 'POST' : 'GET';
             if ($metodo === 'POST') {
                 $_SESSION['_csrf'] = 'x';

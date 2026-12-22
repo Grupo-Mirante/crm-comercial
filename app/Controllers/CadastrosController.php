@@ -13,6 +13,7 @@ use App\Core\ValidationException;
 use App\Services\Auditoria;
 use App\Services\Auth;
 use App\Services\Calculo\DiasExibicao;
+use App\Services\Precos\PrecosVigencia;
 use App\Validators\DocumentoValidator;
 
 /**
@@ -202,12 +203,13 @@ final class CadastrosController extends Controller
         if ($para <= $de || $para > 2100) {
             throw new BusinessException('Escolha um ano de destino maior que o de origem.');
         }
-        if (Database::value('SELECT COUNT(*) FROM tabelas_precos WHERE ano_vigencia = ?', [$para])) {
-            throw new BusinessException("Já existem tabelas de {$para}. Edite os preços diretamente.");
-        }
         $n = Database::transaction(function () use ($de, $para) {
             $n = 0;
             foreach (Database::all('SELECT * FROM tabelas_precos WHERE ano_vigencia = ?', [$de]) as $t) {
+                // veículo que já tem a tabela no ano novo (ex.: TV criada pelo envio da planilha da Globo) fica como está
+                if (Database::value('SELECT id FROM tabelas_precos WHERE veiculo_id = ? AND codigo = ? AND ano_vigencia = ?', [$t['veiculo_id'], $t['codigo'], $para])) {
+                    continue;
+                }
                 $novo = Database::insert('tabelas_precos', ['veiculo_id' => $t['veiculo_id'], 'codigo' => $t['codigo'], 'descricao' => $t['descricao'], 'cidade' => $t['cidade'],
                     'ano_vigencia' => $para, 'sem_tabela' => $t['sem_tabela'], 'ordem' => $t['ordem'], 'ativo' => $t['ativo']]);
                 Database::query('INSERT INTO precos_midia (tabela_preco_id, programa_id, formato_id, tipo, duracao_seg, valor) SELECT ?, programa_id, formato_id, tipo, duracao_seg, valor FROM precos_midia WHERE tabela_preco_id = ?', [$novo, (int) $t['id']]);
@@ -216,6 +218,9 @@ final class CadastrosController extends Controller
             }
             return $n;
         });
+        if ($n === 0) {
+            throw new BusinessException("Todas as tabelas de {$de} já existem em {$para}. Edite os preços diretamente.");
+        }
         Auditoria::registrar('tabelas_copiadas', 'tabela_preco', null, "{$n} tabelas copiadas de {$de} para {$para}");
         return $this->voltar('/cadastros/tabelas?ano=' . $para, "{$n} tabelas de {$de} copiadas para {$para}. Atualize os preços de cada tabela antes de começar a vender com elas.");
     }
@@ -293,6 +298,18 @@ final class CadastrosController extends Controller
                     }
                     $log[$chave] = [$atual['valor'] ?? null, $novo];
                     $mudancas++;
+                }
+            }
+            // preço que já tem vigência datada (veio de planilha): a edição manual vale a partir de hoje,
+            // e PIs emitidas antes continuam com o preço da época (migration 008)
+            foreach ($log as $chave => [$antes, $depois]) {
+                if (preg_match('/^([pf])(\d+)\|([a-z_0-9]+)\|(\d+)$/', (string) $chave, $m)) {
+                    $pid = $m[1] === 'p' ? (int) $m[2] : null;
+                    $fid = $m[1] === 'f' ? (int) $m[2] : null;
+                    $dur = (int) $m[4] ?: null;
+                    if (PrecosVigencia::temVigencia((int) $t['id'], $pid, $fid, $m[3], $dur)) {
+                        PrecosVigencia::gravar((int) $t['id'], $pid, $fid, $m[3], $dur, date('Y-m-d'), $depois !== null ? (float) $depois : null, $antes !== null ? (float) $antes : null, null, Auth::id());
+                    }
                 }
             }
             foreach ($audiencia as $pid => $a) {

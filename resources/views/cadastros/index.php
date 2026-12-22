@@ -3,6 +3,7 @@ $cards = [
     ['/cadastros/empresas', 'building', 'Empresas emissoras', $c['empresas'] . ' empresas' . ($c['pendentes'] ? ' · ' . $c['pendentes'] . ' com dados a preencher' : ''), $c['pendentes'] > 0],
     ['/cadastros/veiculos', 'broadcast', 'Veículos', $c['veiculos'] . ' veículos · blocos de mídia, cláusulas 6 e 7', false],
     ['/cadastros/tabelas', 'table', 'Tabelas de preços', $c['tabelas'] . ' tabelas · ' . numero($c['precos']) . ' preços · anos ' . implode(', ', $c['anos']), false],
+    ['/cadastros/precos/atualizacoes', 'file-earmark-arrow-up', 'Atualizar preços por planilha', 'Uma planilha por veículo, com data de vigência, histórico e arquivo guardado', false],
     ['/cadastros/programas', 'tv', 'Programas (TV e rádio)', $c['programas'] . ' programas · dias, faixa, índice do 15", esquema de patrocínio', false],
     ['/cadastros/formatos', 'display', 'Formatos digitais', $c['formatos'] . ' formatos · G1 Maranhão e Imirante, inclusive publicidade legal', false],
     ['/cadastros/indices', 'percent', 'Índices de duração (TV)', 'Preço = 30" da praça × índice da duração', false],

@@ -140,6 +140,8 @@ final class CalculadoraPi
         $isTV = $V && $V['tipo'] === 'TV';
         $tab = self::txt($f['tab'] ?? '');
         $ano = $V ? $cat->anoTabela($vid, self::txt($f['emissao'] ?? '') ?: null) : (int) date('Y');
+        // o preço vale pela data da venda (emissão), mesmo que a veiculação seja em mês posterior (migration 008)
+        $cat->usarPrecosDe(self::txt($f['emissao'] ?? '') ?: null);
         $ini = self::txt($f['ini'] ?? '') ?: null;
         $fim = self::txt($f['fim'] ?? '') ?: null;
         $months = Calendario::mesesDoPeriodo($ini, $fim);
