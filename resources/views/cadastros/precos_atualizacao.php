@@ -6,6 +6,7 @@ $tipoTxt = fn (array $i) => match ($i['tipo']) {
     default => 'Unitário',
 };
 $rascunho = $a['situacao'] === 'rascunho';
+$qtdAplicar = count($itens) + ($rascunho ? array_sum(array_map(fn ($pn) => count($pn['precos']), $programasNovos)) : 0);
 $passado = $a['vigente_desde'] < date('Y-m-d');
 ?>
 <nav class="breadcrumb"><a href="<?= e(url('/cadastros')) ?>">Tabelas e veículos</a>&nbsp;›&nbsp;<a href="<?= e(url('/cadastros/precos/atualizacoes')) ?>">Atualizar por planilha</a>&nbsp;›&nbsp;<?= e($a['veiculo']) ?></nav>
@@ -20,8 +21,8 @@ $passado = $a['vigente_desde'] < date('Y-m-d');
         <a class="btn btn-light" href="<?= e(url('/cadastros/precos/atualizacoes/' . $a['id'] . '/arquivo')) ?>"><i class="bi bi-download"></i> Arquivo enviado</a>
         <?php if ($rascunho): ?>
             <form method="post" action="<?= e(url('/cadastros/precos/atualizacoes/' . $a['id'] . '/descartar')) ?>" data-confirm="Descartar esta planilha sem alterar preços?" data-confirm-button="Descartar"><?= csrf_field() ?><button class="btn btn-outline-danger" type="submit"><i class="bi bi-x-lg"></i> Descartar</button></form>
-            <?php if ($itens): ?>
-            <form method="post" action="<?= e(url('/cadastros/precos/atualizacoes/' . $a['id'] . '/aplicar')) ?>" data-confirm="Aplicar <?= count($itens) ?> preços de <?= e($a['veiculo']) ?>? PIs emitidas a partir de <?= e(data_br($a['vigente_desde'])) ?> passam a usar a nova tabela." data-confirm-danger="0"><?= csrf_field() ?><button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> Aplicar <?= count($itens) ?> preços</button></form>
+            <?php if ($qtdAplicar): ?>
+            <form method="post" action="<?= e(url('/cadastros/precos/atualizacoes/' . $a['id'] . '/aplicar')) ?>" data-confirm="Aplicar <?= (int) $qtdAplicar ?> preços de <?= e($a['veiculo']) ?><?= $programasNovos ? ' e cadastrar ' . count($programasNovos) . ' programa(s) novo(s)' : '' ?>? PIs emitidas a partir de <?= e(data_br($a['vigente_desde'])) ?> passam a usar a nova tabela." data-confirm-danger="0"><?= csrf_field() ?><button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> Aplicar <?= (int) $qtdAplicar ?> preços</button></form>
             <?php endif; ?>
         <?php endif; ?>
     </div>
@@ -39,8 +40,25 @@ $passado = $a['vigente_desde'] < date('Y-m-d');
 <?php if ($rascunho && $passado): ?>
 <div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i><div><b>A vigência começa numa data passada (<?= e(data_br($a['vigente_desde'])) ?>).</b> PIs já gravadas não mudam, mas rascunhos emitidos desde essa data passam a calcular com os novos preços quando forem abertos de novo.</div></div>
 <?php endif; ?>
+<?php if ($programasNovos && $rascunho): ?>
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h6"><i class="bi bi-plus-circle"></i> <?= count($programasNovos) ?> programa(s) novo(s) serão cadastrados ao aplicar</h2>
+    <p class="small-muted mb-2">Vêm da planilha com sigla, nome, dias, horário e índice do 15" (quando a planilha traz) e os preços abaixo, válidos a partir de <?= e(data_br($a['vigente_desde'])) ?>. Depois, se quiser, complete a audiência (GRP e impactos) em Programas.</p>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Sigla</th><th>Programa</th><th>Dias</th><th>Horário</th><th class="num">Índice 15"</th><th>Preços do 30"</th></tr></thead>
+        <tbody>
+        <?php foreach ($programasNovos as $pn): ?>
+            <tr><td class="small"><code><?= e($pn['sigla']) ?></code></td><td class="small"><?= e($pn['nome']) ?></td>
+                <td class="small"><?= e(\App\Services\Precos\AtualizacaoPrecosService::diasTexto($pn['dias']) ?? ($pn['dias'] ?: '—')) ?></td><td class="small"><?= e($pn['faixa'] ?: '—') ?></td>
+                <td class="num small"><?= $pn['indice_15s'] !== null ? e(numero($pn['indice_15s'], 2)) : '—' ?></td>
+                <td class="small"><?= e(implode(' · ', array_map(fn ($p) => $p['codigo'] . ($p['tipo'] === 'cota_patrocinio' ? ' cota' : '') . ' ' . moeda($p['valor']), $pn['precos']))) ?></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table></div>
+</div></div>
+<?php endif; ?>
 <?php if ($naoEncontrados): ?>
-<div class="alert alert-warning"><i class="bi bi-question-circle"></i><div><b><?= count($naoEncontrados) ?> linha(s) da planilha não foram reconhecidas</b> e ficam de fora. Se for um programa ou formato novo, cadastre-o (com a mesma sigla) e envie a planilha de novo.
+<div class="alert alert-warning"><i class="bi bi-question-circle"></i><div><b><?= count($naoEncontrados) ?> linha(s) da planilha não foram reconhecidas</b> e ficam de fora. Se for um formato novo ou uma linha sem sigla, cadastre-o (com a mesma sigla) e envie a planilha de novo.
     <ul class="mb-0 mt-1"><?php foreach (array_slice($naoEncontrados, 0, 60) as $n): ?><li>Linha <?= (int) $n['linha'] ?><?= !empty($n['aba']) ? ' (' . e($n['aba']) . ')' : '' ?>: <?= e($n['texto']) ?> — <?= e($n['motivo']) ?></li><?php endforeach; ?>
     <?php if (count($naoEncontrados) > 60): ?><li>… e mais <?= count($naoEncontrados) - 60 ?>.</li><?php endif; ?></ul></div></div>
 <?php endif; ?>

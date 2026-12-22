@@ -53,7 +53,8 @@ final class PrecosAtualizacaoController extends Controller
             'titulo' => 'Atualização de preços · ' . $a['veiculo'],
             'a' => $a,
             'itens' => AtualizacaoPrecosService::itens($id),
-            'naoEncontrados' => json_decode((string) ($a['nao_encontrados'] ?? ''), true) ?: [],
+            'naoEncontrados' => array_values(array_filter(json_decode((string) ($a['nao_encontrados'] ?? ''), true) ?: [], fn ($n) => empty($n['criar']))),
+            'programasNovos' => AtualizacaoPrecosService::programasNovos($a),
             'avisos' => json_decode((string) ($a['avisos'] ?? ''), true) ?: [],
         ]);
     }
