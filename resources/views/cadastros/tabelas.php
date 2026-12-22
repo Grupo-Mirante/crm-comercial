@@ -1,8 +1,9 @@
 <nav class="breadcrumb"><a href="<?= e(url('/cadastros')) ?>">Tabelas e veículos</a>&nbsp;›&nbsp;Tabelas de preços</nav>
 <div class="page-head">
-    <div><h1>Tabelas de preços <?= (int) $ano ?></h1><p>Praças da TV, verbas local/nacional das rádios e tabela do digital. A PI usa a tabela do ano da emissão.</p></div>
+    <div><h1>Tabelas de preços <?= (int) $ano ?></h1><p>Praças da TV, verbas local/nacional das rádios e tabela do digital. A PI usa os preços vigentes na data da emissão (venda).</p></div>
     <div class="actions">
         <form method="get" class="d-flex gap-2"><select class="form-select" name="ano" data-autosubmit aria-label="Ano"><?php foreach ($anos as $a): ?><option<?= $a === $ano ? ' selected' : '' ?>><?= (int) $a ?></option><?php endforeach; ?></select></form>
+        <a class="btn btn-outline-primary" href="<?= e(url('/cadastros/precos/atualizacoes')) ?>"><i class="bi bi-file-earmark-arrow-up"></i> Atualizar por planilha</a>
         <button class="btn btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#copiar"><i class="bi bi-copy"></i> Criar tabelas de outro ano</button>
         <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#nova"><i class="bi bi-plus-lg"></i> Nova tabela/praça</button>
     </div>

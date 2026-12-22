@@ -26,6 +26,7 @@ use App\Controllers\NotificacoesController;
 use App\Controllers\PainelResumoController;
 use App\Controllers\PermissoesController;
 use App\Controllers\PiController;
+use App\Controllers\PrecosAtualizacaoController;
 use App\Controllers\UsuariosController;
 use App\Core\Router;
 
@@ -158,6 +159,13 @@ return function (Router $r): void {
         $r->post('/cadastros/tabelas/copiar-ano', [CadastrosController::class, 'copiarAno'], ['perm:cadastros.gerenciar']);
         $r->get('/cadastros/tabelas/{id}/precos', [CadastrosController::class, 'precos'], ['perm:cadastros.gerenciar']);
         $r->post('/cadastros/tabelas/{id}/precos', [CadastrosController::class, 'salvarPrecos'], ['perm:cadastros.gerenciar']);
+        $r->get('/cadastros/precos/atualizacoes', [PrecosAtualizacaoController::class, 'index'], ['perm:cadastros.gerenciar']);
+        $r->post('/cadastros/precos/atualizacoes', [PrecosAtualizacaoController::class, 'enviar'], ['perm:cadastros.gerenciar']);
+        $r->get('/cadastros/precos/modelo', [PrecosAtualizacaoController::class, 'modelo'], ['perm:cadastros.gerenciar']);
+        $r->get('/cadastros/precos/atualizacoes/{id}', [PrecosAtualizacaoController::class, 'ver'], ['perm:cadastros.gerenciar']);
+        $r->get('/cadastros/precos/atualizacoes/{id}/arquivo', [PrecosAtualizacaoController::class, 'arquivo'], ['perm:cadastros.gerenciar']);
+        $r->post('/cadastros/precos/atualizacoes/{id}/aplicar', [PrecosAtualizacaoController::class, 'aplicar'], ['perm:cadastros.gerenciar']);
+        $r->post('/cadastros/precos/atualizacoes/{id}/descartar', [PrecosAtualizacaoController::class, 'descartar'], ['perm:cadastros.gerenciar']);
         $r->get('/cadastros/programas', [CadastrosController::class, 'programas'], ['perm:cadastros.gerenciar']);
         $r->get('/cadastros/programas/novo', [CadastrosController::class, 'programa'], ['perm:cadastros.gerenciar']);
         $r->get('/cadastros/programas/{id}', [CadastrosController::class, 'programa'], ['perm:cadastros.gerenciar']);

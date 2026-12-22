@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Calculo;
 
 use App\Core\Database;
+use App\Services\Precos\PrecosVigencia;
 
 /**
  * Catálogo comercial de um veículo (tabelas, programas, formatos, preços, esquemas e audiência), lido do MySQL.
@@ -20,6 +21,28 @@ class Catalogo
     private array $formatos = [];
     /** @var array<int,float>|null */
     private ?array $indices = null;
+    /** Data da venda (emissão da PI) que define os preços vigentes (migration 008); null = hoje. */
+    private ?string $dataPrecos = null;
+
+    /**
+     * Preços vigentes numa data: o preço vale pela data da venda (emissão), mesmo que a veiculação seja depois.
+     * Sem data (ou data inválida), vale a tabela de hoje.
+     */
+    public function usarPrecosDe(?string $data): static
+    {
+        $data = $data && preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) ? $data : null;
+        if ($data !== $this->dataPrecos) {
+            $this->dataPrecos = $data;
+            $this->programas = [];
+            $this->formatos = [];
+        }
+        return $this;
+    }
+
+    public function dataPrecos(): string
+    {
+        return $this->dataPrecos ?? date('Y-m-d');
+    }
 
     /** @return array<string,mixed>|null */
     public function veiculo(int $id): ?array
@@ -125,11 +148,20 @@ class Catalogo
             if ($lista) {
                 [$in, $params] = Database::in(array_keys($lista));
                 $params['ano'] = $ano;
-                foreach (Database::all(
-                    "SELECT pm.programa_id, pm.tipo, pm.duracao_seg, pm.valor, t.codigo FROM precos_midia pm
+                $linhasPreco = Database::all(
+                    "SELECT pm.tabela_preco_id, pm.programa_id, pm.formato_id, pm.tipo, pm.duracao_seg, pm.valor, t.codigo FROM precos_midia pm
                        JOIN tabelas_precos t ON t.id = pm.tabela_preco_id WHERE pm.programa_id IN {$in} AND t.ano_vigencia = :ano AND t.ativo = 1",
                     $params
-                ) as $r) {
+                );
+                $codigos = array_column($this->tabelas($veiculoId, $ano), 'codigo', 'id');
+                $linhasPreco = PrecosVigencia::aplicar(
+                    $linhasPreco,
+                    array_keys($codigos),
+                    $this->dataPrecos(),
+                    fn (array $v) => $v['programa_id'] !== null && isset($lista[(int) $v['programa_id']]),
+                    fn (array $l) => ['codigo' => $codigos[(int) $l['tabela_preco_id']]]
+                );
+                foreach ($linhasPreco as $r) {
                     $pid = (int) $r['programa_id'];
                     $v = (float) $r['valor'];
                     match ($r['tipo']) {
@@ -189,13 +221,29 @@ class Catalogo
         $k = $veiculoId . '|' . $ano;
         if (!isset($this->formatos[$k])) {
             $lista = [];
-            foreach (Database::all(
-                'SELECT f.*, (SELECT pm.valor FROM precos_midia pm JOIN tabelas_precos t ON t.id = pm.tabela_preco_id
-                               WHERE pm.formato_id = f.id AND pm.tipo = \'unitario\' AND t.ano_vigencia = ? AND t.ativo = 1 ORDER BY t.ordem LIMIT 1) AS preco
-                   FROM formatos_midia f WHERE f.veiculo_id = ? AND f.ativo = 1 ORDER BY f.nome',
-                [$ano, $veiculoId]
-            ) as $f) {
-                $f['preco'] = $f['preco'] !== null ? (float) $f['preco'] : null;
+            $formatos = Database::all('SELECT f.* FROM formatos_midia f WHERE f.veiculo_id = ? AND f.ativo = 1 ORDER BY f.nome', [$veiculoId]);
+            // preço unitário da primeira tabela (por ordem) do ano que tem preço vigente na data da venda
+            $tabelas = Database::all('SELECT t.id, t.ordem FROM tabelas_precos t WHERE t.veiculo_id = ? AND t.ano_vigencia = ? AND t.ativo = 1 ORDER BY t.ordem, t.id', [$veiculoId, $ano]);
+            $ordem = array_flip(array_map('intval', array_column($tabelas, 'id')));
+            $precos = [];
+            if ($formatos && $tabelas) {
+                [$in, $params] = Database::in(array_keys($ordem));
+                $ids = array_flip(array_map('intval', array_column($formatos, 'id')));
+                $linhas = PrecosVigencia::aplicar(
+                    Database::all("SELECT pm.tabela_preco_id, pm.programa_id, pm.formato_id, pm.tipo, pm.duracao_seg, pm.valor FROM precos_midia pm
+                                    WHERE pm.tabela_preco_id IN {$in} AND pm.formato_id IS NOT NULL AND pm.tipo = 'unitario'", $params),
+                    array_keys($ordem),
+                    $this->dataPrecos(),
+                    fn (array $v) => $v['formato_id'] !== null && $v['tipo'] === 'unitario' && isset($ids[(int) $v['formato_id']]),
+                    fn (array $l) => []
+                );
+                usort($linhas, fn ($a, $b) => $ordem[(int) $a['tabela_preco_id']] <=> $ordem[(int) $b['tabela_preco_id']]);
+                foreach ($linhas as $l) {
+                    $precos[(int) $l['formato_id']] ??= (float) $l['valor'];
+                }
+            }
+            foreach ($formatos as $f) {
+                $f['preco'] = $precos[(int) $f['id']] ?? null;
                 $lista[mb_strtoupper((string) $f['sigla'])] = $f;
             }
             $this->formatos[$k] = $lista;

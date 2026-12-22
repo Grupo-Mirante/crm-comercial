@@ -152,6 +152,19 @@ Painel por etapa. Na ficha de cada PI:
 | **Auditoria** | Quem fez o quê e quando (login, PIs, valores, permissões, cadastros), com antes e depois. |
 | **Backup** | Backup na hora e download dos arquivos (veja o Manual de instalação, etapa 8). |
 
+### 8.1 Atualizar a tabela de preços por planilha — **Tabelas e veículos › Atualizar preços por planilha**
+Cada veículo é atualizado separadamente, quando a tabela dele muda (a Globo manda a lista a cada 3 meses; Imirante, G1 e rádios só quando há reajuste).
+
+1. Escolha o **veículo**, a data em que a nova tabela **vale a partir de** e a planilha (.xlsx, .xls ou .csv). Clique em **Ler planilha**.
+2. O CRM mostra o que muda (preço anterior → novo, variação), o que ficou igual e as linhas que não reconheceu (programa ou formato não cadastrado, praça inexistente). Nada mudou ainda.
+3. Clique em **Aplicar** para valer, ou em **Descartar**.
+
+**Regra de vigência:** o preço vale pela **data da venda** (emissão da PI). Quem vende hoje uma mídia para o mês seguinte paga a tabela de hoje; PIs emitidas a partir da data de vigência usam a nova. A data pode cair no meio do mês. PIs já gravadas nunca mudam.
+
+**Formato da planilha:** uma coluna com a **sigla** (ou o nome) do programa/formato e uma coluna por praça (MA1, IMP, CDO… com o preço do 30"), ou as colunas **Praça** e **Valor**. Rádio usa também **Duração** (e Tipo = Cota para cota de patrocínio). Use o botão **Planilha modelo** de cada veículo: ela já vem com os preços de hoje no formato certo. A planilha que vem do Power BI precisa ser atualizada no Excel (Dados › Atualizar tudo) e salva antes do envio.
+
+**Histórico e auditoria:** cada envio fica registrado com data, quem enviou, quem aplicou ou descartou, veículo, vigência e o **arquivo original** (com código SHA-256), que pode ser baixado a qualquer momento. Os envios também aparecem em **Auditoria**.
+
 ## 9. Relatórios
 Menu **Relatórios**: 19 relatórios em 5 grupos — **Vendas** (período, veículo, empresa, executivo, gestor), **Valores** (negociados, líquidos, comissões de agências), **PIs** (geradas, aprovadas, devolvidas, motivos de devolução, ranking de devoluções, fora do prazo, tempo de conferência, prontas para faturamento) e **Projetos e reservas** (projetos, cotas, reservas ativas).
 

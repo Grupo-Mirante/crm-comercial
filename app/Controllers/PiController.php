@@ -89,7 +89,9 @@ final class PiController extends Controller
         $vid = $r->int('veiculo');
         $cat = new Catalogo();
         $v = $cat->veiculo($vid) ?? throw new HttpException(404, 'Veículo não encontrado.');
-        $ano = $cat->anoTabela($vid, data_iso($r->str('emissao')) ?: date('Y-m-d'));
+        $emissao = data_iso($r->str('emissao')) ?: date('Y-m-d');
+        $ano = $cat->anoTabela($vid, $emissao);
+        $cat->usarPrecosDe($emissao);
         $programas = array_values(array_map(fn ($p) => [
             's' => $p['sigla'], 'n' => $p['nome'], 'd' => $p['dias_exibicao'], 'f' => $p['faixa_horaria'], 'dias' => $p['dias'],
             'temPreco' => (bool) ($p['t'] || $p['r']), 'pat' => (bool) $p['e'], 'esq' => $p['e'], 'cota' => $p['p'],

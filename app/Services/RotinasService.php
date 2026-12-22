@@ -23,6 +23,11 @@ final class RotinasService
     {
         $hoje = date('Y-m-d');
         $r = ['reservas_expiradas' => ReservaService::expirarVencidas()];
+        // tabela de preços que começa a valer hoje (enviada antes, com vigência futura): atualiza os valores do cadastro
+        if (Configuracao::texto('precos_sincronizados_em', '') !== $hoje) {
+            $r['precos_sincronizados'] = Precos\PrecosVigencia::sincronizar();
+            Configuracao::definir('precos_sincronizados_em', $hoje);
+        }
 
         // Conferência atrasada
         $n = 0;
